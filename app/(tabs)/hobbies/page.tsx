@@ -9,7 +9,8 @@ import { calendarWindow, WEEKDAYS } from "@/lib/calendar";
 type Hobby = { id: string; name: string; color: string; slot: number };
 type Log = { hobby_id: string; day: string };
 
-const PALETTE = ["#1A4395", "#2E9BE6", "#172356", "#E8402A", "#0E8A45", "#FF7A1A", "#3CC060", "#C94F00", "#FFB3C7", "#8B5CF6"];
+// Only the app's own colors, so hobbies match everything else.
+const PALETTE = ["#1A4395", "#2E9BE6", "#FFD25E", "#E8402A", "#0E8A45", "#FF7A1A", "#3CC060", "#172356"];
 
 export default function HobbiesPage() {
   const [page, setPage] = useState(0);
