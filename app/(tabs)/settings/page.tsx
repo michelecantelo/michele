@@ -191,7 +191,7 @@ export default function SettingsPage() {
 
       <Diagnostics />
 
-      <p className="px-6 pb-4 text-xs text-ink/40">michele app · phase 1</p>
+      <VersionInfo />
       <Toast text={toast} />
     </main>
   );
@@ -314,5 +314,22 @@ function Diagnostics() {
         </div>
       )}
     </section>
+  );
+}
+
+function VersionInfo() {
+  const built = process.env.NEXT_PUBLIC_APP_BUILT_AT;
+  return (
+    <div className="px-6 pb-4 text-xs text-ink/40 space-y-0.5">
+      <p>
+        michele app · version <span className="font-mono">{process.env.NEXT_PUBLIC_APP_VERSION}</span>
+      </p>
+      <p>latest change: {process.env.NEXT_PUBLIC_APP_CHANGE}</p>
+      {built && (
+        <p>
+          deployed {new Date(built).toLocaleString([], { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
+        </p>
+      )}
+    </div>
   );
 }
