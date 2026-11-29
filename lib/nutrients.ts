@@ -91,7 +91,7 @@ export const REFERENCE: Partial<Record<NutrientKey, { amount: number; kind: "abo
   b12_mcg: { amount: 2.4, kind: "about" },
   zinc_mg: { amount: 8, kind: "about" },
   calcium_mg: { amount: 1000, kind: "about" },
-  vit_d_iu: { amount: 600, kind: "about" },
+  vit_d_iu: { amount: 2000, kind: "about", note: "your doctor's recommendation (NIH general amount: 600 IU)" },
   iodine_mcg: { amount: 150, kind: "about" },
   omega3_g: { amount: 1.1, kind: "about", note: "ALA, plant omega-3" },
   choline_mg: { amount: 425, kind: "about" },
