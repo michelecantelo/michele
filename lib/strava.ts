@@ -3,6 +3,16 @@ import { db } from "@/lib/db";
 
 const API = "https://www.strava.com/api/v3";
 
+// The public address of the app, for Strava's return trip. Behind Vercel's proxy the request URL
+// can carry an internal host, so prefer APP_URL, then the forwarded host header.
+export function publicOrigin(request: Request): string {
+  const fixed = process.env.APP_URL?.trim().replace(/\/+$/, "");
+  if (fixed) return fixed;
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? new URL(request.url).host;
+  const proto = request.headers.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return `${proto.split(",")[0]}://${host.split(",")[0]}`;
+}
+
 export function stravaConfigured() {
   return !!(process.env.STRAVA_CLIENT_ID?.trim() && process.env.STRAVA_CLIENT_SECRET?.trim());
 }
