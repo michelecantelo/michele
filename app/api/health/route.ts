@@ -1,4 +1,5 @@
 import { db, bad, isDate, safe } from "@/lib/db";
+import { recordError } from "@/lib/errors";
 
 // Receives daily Apple Health numbers from Michele's iPhone Shortcut.
 // Auth: header "Authorization: Bearer <HEALTH_TOKEN>" (the Shortcut can't use the app's login cookie).
@@ -18,7 +19,14 @@ export const POST = safe(async function POST(request: Request) {
   if (!token) return bad("HEALTH_TOKEN is not set", 500);
   if (request.headers.get("authorization") !== `Bearer ${token}`) return bad("unauthorized", 401);
 
-  const body = await request.json().catch(() => null);
+  const raw = await request.text();
+  let body: { data?: { metrics?: HaeMetric[] }; days?: unknown } | null = null;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    await recordError("server", "POST /api/health", "body was not JSON", raw.slice(0, 3000));
+    return bad("body must be JSON");
+  }
   // Accept the Health Auto Export app's format ({data:{metrics:[...]}}) as well as our own simple one.
   const days: Record<string, unknown>[] = body?.data?.metrics
     ? fromHealthAutoExport(body.data.metrics)
@@ -31,10 +39,24 @@ export const POST = safe(async function POST(request: Request) {
   for (const d of days) {
     // Shortcuts may send dates like "2026-11-29" or "2026-11-29T00:00:00-05:00"
     const day = typeof d.day === "string" ? d.day.slice(0, 10) : "";
-    if (!isDate(day)) return bad(`bad day: ${String(d.day)}`);
+    if (!isDate(day)) {
+      await recordError("server", "POST /api/health", `bad day: ${String(d.day)}`, raw.slice(0, 4000));
+      return bad(`bad day: ${String(d.day)}`);
+    }
     const row: Record<string, unknown> = { day, updated_at: new Date().toISOString() };
     for (const f of FIELDS) if (f in d) row[f] = num(d[f]);
     rows.push(row);
+  }
+  // Note anything unexpected so the format can be adjusted (visible in Settings > diagnostics).
+  if (body?.data?.metrics) {
+    const known = ["step_count", "walking_running_distance", "active_energy", "resting_heart_rate", "sleep_analysis"];
+    const names = body.data.metrics.map((m) => m.name ?? "?");
+    const unknown = names.filter((n) => !known.includes(n) && !n.includes("basal_energy") && n !== "resting_energy" && !n.startsWith("heart_rate_variability"));
+    if (unknown.length || !rows.length) {
+      await recordError("server", "POST /api/health", `unrecognized health metrics: ${unknown.join(", ") || "(none)"}; days parsed: ${rows.length}`, raw.slice(0, 4000));
+    }
+  } else if (!rows.length) {
+    await recordError("server", "POST /api/health", "health payload had no days", raw.slice(0, 4000));
   }
   if (!rows.length) return bad("no days sent");
 
