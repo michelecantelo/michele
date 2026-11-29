@@ -10,9 +10,10 @@ type Item = { name: string; portion: string; nutrients: Nutrients };
 type Result = { kind: "result"; items: Item[]; totals: Nutrients; assumptions: string[]; usual_id?: string; source: string };
 type Question = { kind: "question"; question: string; options: string[] };
 type Usual = { id: string; name: string; items: Item[]; times_logged: number };
+type Img = { data: string; media_type: "image/jpeg"; preview: string };
 type Msg =
-  | { role: "me"; text: string }
-  | { role: "q"; q: Question; original: string }
+  | { role: "me"; text: string; image?: string }
+  | { role: "q"; q: Question; original: string; image?: Img }
   | { role: "card"; result: Result; original: string; saved?: boolean }
   | { role: "suggest"; signature: string; name: string; items: Item[]; done?: boolean }
   | { role: "note"; text: string };
@@ -29,6 +30,8 @@ export default function LogPage() {
   const [paused, setPaused] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [usualsOpen, setUsualsOpen] = useState(false);
+  const [photo, setPhoto] = useState<Img | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -54,21 +57,69 @@ export default function LogPage() {
     setTimeout(() => setToast(null), 2200);
   };
 
-  async function send(input: string, followUp?: { question: string; answer: string; original: string }) {
+  async function send(input: string, followUp?: { question: string; answer: string; original: string }, img?: Img | null) {
     const original = followUp?.original ?? input;
-    setMsgs((m) => [...m, { role: "me", text: input }]);
+    const image = img ?? null;
+    setMsgs((m) => [...m, { role: "me", text: input, image: followUp ? undefined : image?.preview }]);
     setText("");
+    setPhoto(null);
     setBusy(true);
     try {
       const r = await api<Result | Question>("/api/food/parse", {
         method: "POST",
-        json: { text: original, followUp: followUp && { question: followUp.question, answer: followUp.answer } },
+        json: {
+          text: original,
+          image: image ? { data: image.data, media_type: image.media_type } : undefined,
+          followUp: followUp && { question: followUp.question, answer: followUp.answer },
+        },
       });
-      setMsgs((m) => [...m, r.kind === "question" ? { role: "q", q: r, original } : { role: "card", result: r, original }]);
+      const label = original || "photo";
+      setMsgs((m) => [
+        ...m,
+        r.kind === "question" ? { role: "q", q: r, original, image: image ?? undefined } : { role: "card", result: r, original: label },
+      ]);
     } catch (e) {
       setMsgs((m) => [...m, { role: "note", text: e instanceof Error ? e.message : "something went wrong" }]);
     } finally {
       setBusy(false);
+    }
+  }
+
+  // Shrinks the photo on the phone before sending (faster, cheaper, fits upload limits).
+  async function pickPhoto(file: File | undefined) {
+    if (!file) return;
+    try {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      await new Promise((ok, fail) => {
+        img.onload = ok;
+        img.onerror = fail;
+        img.src = url;
+      });
+      const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+      setPhoto({ data: dataUrl.split(",")[1], media_type: "image/jpeg", preview: dataUrl });
+    } catch {
+      flash("couldn't read that photo, try another");
+    } finally {
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
+
+  async function saveAsUsual(items: Item[]) {
+    const name = prompt("name this usual", items.map((i) => i.name).join(" + ").slice(0, 60));
+    if (!name?.trim()) return;
+    try {
+      const u = await api<Usual>("/api/usuals", { method: "POST", json: { name: name.trim(), items } });
+      setUsuals((list) => [u, ...list]);
+      flash("saved to your usuals");
+    } catch (e) {
+      flash(e instanceof Error ? e.message : "couldn't save");
     }
   }
 
@@ -130,7 +181,10 @@ export default function LogPage() {
           if (m.role === "me")
             return (
               <div key={i} className="flex justify-end">
-                <p className="bg-blue text-white rounded-3xl rounded-br-md px-4 py-3 max-w-[80%]">{m.text}</p>
+                <div className="bg-blue text-white rounded-3xl rounded-br-md px-2 py-2 max-w-[80%]">
+                  {m.image && <img src={m.image} alt="your photo" className="rounded-2xl max-h-48 mb-1" />}
+                  {m.text && <p className="px-2 py-1">{m.text}</p>}
+                </div>
               </div>
             );
           if (m.role === "note") return <p key={i} className="text-sm text-ink/60 px-2">{m.text}</p>;
@@ -143,7 +197,7 @@ export default function LogPage() {
                     <button
                       key={o}
                       disabled={busy}
-                      onClick={() => send(o, { question: m.q.question, answer: o, original: m.original })}
+                      onClick={() => send(o, { question: m.q.question, answer: o, original: m.original }, m.image)}
                       className="bg-sky-tint rounded-full px-4 py-2 text-sm font-medium"
                     >
                       {o}
@@ -153,7 +207,7 @@ export default function LogPage() {
               </div>
             );
           if (m.role === "card")
-            return <ResultCard key={i} msg={m} showCalories={showCalories} onSave={() => save(i)} onChange={(items) => updateCard(i, items)} />;
+            return <ResultCard key={i} msg={m} showCalories={showCalories} onSave={() => save(i)} onChange={(items) => updateCard(i, items)} onUsual={() => saveAsUsual(m.result.items)} />;
           return <SuggestCard key={i} msg={m} onSave={(n) => saveUsual(i, n)} onDismiss={() => dismissUsual(i)} />;
         })}
         {busy && <p className="text-sm text-ink/50 px-2">thinking…</p>}
@@ -161,28 +215,49 @@ export default function LogPage() {
       </div>
 
       <div className="fixed left-0 right-0 z-20 max-w-md mx-auto px-4" style={{ bottom: "calc(env(safe-area-inset-bottom) + 84px)" }}>
+        {photo && (
+          <div className="flex items-center gap-2 mb-2">
+            <img src={photo.preview} alt="photo to send" className="w-14 h-14 object-cover rounded-xl" />
+            <span className="text-xs text-ink/60">add a note if you want (e.g. &quot;dairy-free, ate half&quot;), then send</span>
+            <button onClick={() => setPhoto(null)} className="ml-auto text-ink/40 px-2" aria-label="Remove photo">
+              ✕
+            </button>
+          </div>
+        )}
+        <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} />
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (text.trim() && !busy) send(text.trim());
+            if ((text.trim() || photo) && !busy) send(text.trim(), undefined, photo);
           }}
           className="flex gap-2"
         >
           <button
             type="button"
             onClick={() => setUsualsOpen(true)}
-            className="bg-white rounded-full h-12 px-4 shrink-0 text-sm font-semibold shadow-sm"
+            className="bg-white rounded-full h-12 px-3.5 shrink-0 text-sm font-semibold shadow-sm"
             aria-label="Open usuals"
           >
             usuals
           </button>
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="bg-white rounded-full w-12 h-12 shrink-0 grid place-items-center shadow-sm"
+            aria-label="Add a photo of a meal or nutrition label"
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+              <circle cx="12" cy="13" r="3.5" />
+            </svg>
+          </button>
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="oat latte + avocado toast…"
-            className="flex-1 bg-white rounded-full px-5 py-3.5 outline-none shadow-sm focus:ring-2 ring-blue"
+            placeholder={photo ? "add a note…" : "oat latte + toast…"}
+            className="flex-1 min-w-0 bg-white rounded-full px-4 py-3.5 outline-none shadow-sm focus:ring-2 ring-blue"
           />
-          <button disabled={busy || !text.trim()} className="bg-blue text-white rounded-full w-12 h-12 shrink-0 font-bold disabled:opacity-40" aria-label="Send">
+          <button disabled={busy || (!text.trim() && !photo)} className="bg-blue text-white rounded-full w-12 h-12 shrink-0 font-bold disabled:opacity-40" aria-label="Send">
             ↑
           </button>
         </form>
@@ -227,11 +302,13 @@ function ResultCard({
   showCalories,
   onSave,
   onChange,
+  onUsual,
 }: {
   msg: Extract<Msg, { role: "card" }>;
   showCalories: boolean;
   onSave: () => void;
   onChange: (items: Item[]) => void;
+  onUsual: () => void;
 }) {
   const [editing, setEditing] = useState<number | null>(null);
   const { items, totals, assumptions, source } = msg.result;
@@ -298,7 +375,14 @@ function ResultCard({
           </button>
         )}
       </div>
-      {!msg.saved && <p className="text-[11px] text-ink/40 mt-2">tap an item to adjust it</p>}
+      <div className="flex justify-between items-center mt-2">
+        {!msg.saved ? <p className="text-[11px] text-ink/40">tap an item to adjust it</p> : <span />}
+        {source !== "usual" && (
+          <button onClick={onUsual} className="text-[11px] font-semibold text-blue">
+            save as usual
+          </button>
+        )}
+      </div>
     </div>
   );
 }

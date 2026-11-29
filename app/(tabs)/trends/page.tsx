@@ -62,6 +62,8 @@ function summarize(days: Day[]) {
     caffeine: avg(past.map((d) => d.caffeine_mg)),
     drinks: past.reduce((a, d) => a + d.std_drinks, 0),
     thc: past.reduce((a, d) => a + d.thc_mg, 0),
+    drinkDays: past.filter((d) => d.std_drinks > 0).length,
+    thcDays: past.filter((d) => d.thc_mg > 0).length,
     water: avg(past.map((d) => d.water_oz)),
     supplementDays: past.filter((d) => d.supplements > 0).length,
   };
@@ -185,8 +187,8 @@ export default function TrendsPage() {
         <div className="grid grid-cols-2 gap-2 mt-3">
           <Stat label="caffeine / day" a={sA.caffeine} b={compare ? sB.caffeine : undefined} unit="mg" />
           <Stat label="water / day" a={sA.water} b={compare ? sB.water : undefined} unit="oz" />
-          <Stat label="drinks (total)" a={sA.drinks} b={compare ? sB.drinks : undefined} unit="" decimals={1} />
-          <Stat label="THC (total)" a={sA.thc} b={compare ? sB.thc : undefined} unit="mg" decimals={2} />
+          <Freq label="drinks" days={sA.drinkDays} of={sA.pastDays} total={`${Math.round(sA.drinks * 10) / 10} drinks`} b={compare ? { days: sB.drinkDays, of: sB.pastDays } : undefined} />
+          <Freq label="THC" days={sA.thcDays} of={sA.pastDays} total={`${Math.round(sA.thc * 100) / 100} mg`} b={compare ? { days: sB.thcDays, of: sB.pastDays } : undefined} />
           <Stat label="supplement days" a={sA.supplementDays} b={compare ? sB.supplementDays : undefined} unit="" />
         </div>
       </section>
@@ -342,6 +344,36 @@ function Stat({ label, a, b, unit, decimals = 0 }: { label: string; a: number | 
       </p>
       {b !== undefined && <p className="text-xs text-ink/45">vs {f(b)} {unit}</p>}
       <p className="text-[11px] text-ink/55 mt-0.5">{label}</p>
+    </div>
+  );
+}
+
+// "every other day", "about once a week", etc. from how many days in the period had any.
+function frequency(days: number, of: number): string {
+  if (!of) return "–";
+  if (days === 0) return "none";
+  if (of === 1) return "yes";
+  const ratio = days / of;
+  if (ratio >= 0.8) return "daily";
+  const every = Math.round(1 / ratio);
+  if (every <= 1) return "most days";
+  if (every === 2) return "every other day";
+  if (every <= 5) return `every ${every} days`;
+  if (every <= 9) return "about once a week";
+  if (every <= 17) return "about every 2 weeks";
+  if (every <= 24) return "about every 3 weeks";
+  return "about once a month or less";
+}
+
+function Freq({ label, days, of, total, b }: { label: string; days: number; of: number; total: string; b?: { days: number; of: number } }) {
+  return (
+    <div className="bg-cream rounded-2xl p-3">
+      <p className="font-bold leading-tight">{frequency(days, of)}</p>
+      <p className="text-[11px] text-ink/55 mt-0.5">
+        {label} · {days} of {of} day{of === 1 ? "" : "s"}
+        {days > 0 && ` · ${total}`}
+      </p>
+      {b && <p className="text-[11px] text-ink/45">vs {frequency(b.days, b.of)}</p>}
     </div>
   );
 }

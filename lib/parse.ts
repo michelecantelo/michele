@@ -117,6 +117,11 @@ ${pantry.trim() || "(empty)"}
 Her saved usual meals (reuse these exact values when she references one, adjusting only what she changed, e.g. "2 scoops"):
 ${usualList}
 
+Photos: she may send a photo of a meal or of a nutrition label, sometimes with a note.
+- Meal photo: identify each food, estimate portions from what's visible (plate size, utensils) landing mid-range, and list what you assumed. Her dairy/gluten/egg rules and pantry still apply, and her note wins over what the photo suggests.
+- Nutrition label: read the exact values per serving from the label (name it by brand/product if visible). Assume 1 serving unless she says otherwise; put "1 serving per label" in assumptions. Include every nutrient the label lists that we track.
+- If the photo is too blurry or unclear to identify the food at all, ask one short question.
+
 ALWAYS respond by calling the record_meal tool exactly once. Never reply with plain text.
 
 Nutrient values describe the portion consumed. Include micronutrients when you can reasonably estimate them; omit ones you cannot (do not use 0 for unknown). Keep the tone of questions light and friendly, lowercase is fine.`;
@@ -127,9 +132,16 @@ export async function parseWithClaude(
   pantry: string,
   usuals: Usual[],
   followUp?: { question: string; answer: string },
+  image?: { data: string; media_type: "image/jpeg" | "image/png" | "image/webp" },
 ): Promise<ParseResult> {
   const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-  const messages: Anthropic.MessageParam[] = [{ role: "user", content: text }];
+  const first: Anthropic.MessageParam["content"] = image
+    ? [
+        { type: "image", source: { type: "base64", media_type: image.media_type, data: image.data } },
+        { type: "text", text: text || "Log what's in this photo." },
+      ]
+    : text;
+  const messages: Anthropic.MessageParam[] = [{ role: "user", content: first }];
   if (followUp) {
     messages.push({ role: "assistant", content: followUp.question });
     messages.push({ role: "user", content: `${followUp.answer}. Please log it now.` });
