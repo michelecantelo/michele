@@ -29,7 +29,7 @@ export function NutrientBar({ label, unit, value, target }: { label: string; uni
       </div>
       <div className="relative h-3 rounded-full bg-mist overflow-hidden">
         {target && (
-          <div className="absolute inset-y-0 bg-sky-tint" style={{ left: bandStart, width: `calc(${bandEnd} - ${bandStart})` }} />
+          <div className="absolute inset-y-0 bg-sky/40" style={{ left: bandStart, width: `calc(${bandEnd} - ${bandStart})` }} />
         )}
         <div className="absolute inset-y-0 left-0 rounded-full bg-blue" style={{ width: pct(value) }} />
       </div>

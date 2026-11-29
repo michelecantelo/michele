@@ -119,24 +119,24 @@ export default function Today() {
         <>
           {/* Quick-log tiles */}
           <div className="grid grid-cols-2 gap-3 px-4 mb-4">
-            <Link href={isToday ? "/log" : `/log?day=${day}`} className="bg-tangerine-tint rounded-[1.75rem] p-4 h-28 flex flex-col justify-between">
+            <Link href={isToday ? "/log" : `/log?day=${day}`} className="bg-tangerine rounded-[1.75rem] p-4 h-28 flex flex-col justify-between">
               <span className="text-2xl">🍽</span>
               <span className="font-bold text-lg">Food</span>
             </Link>
-            <button onClick={() => setSheet("drinks")} className="bg-sky-tint rounded-[1.75rem] p-4 h-28 flex flex-col justify-between text-left">
+            <button onClick={() => setSheet("drinks")} className="bg-sky rounded-[1.75rem] p-4 h-28 flex flex-col justify-between text-left">
               <span className="text-2xl">☕</span>
               <span>
                 <span className="font-bold text-lg block">Drinks</span>
-                <span className="text-xs text-ink/60">
+                <span className="text-xs text-ink/75">
                   {Math.round(data?.caffeine_mg ?? 0)} mg caffeine{data?.std_drinks ? ` · ${data.std_drinks} drinks` : ""}
                 </span>
               </span>
             </button>
-            <button onClick={() => setSheet("supplements")} className="bg-leaf-tint rounded-[1.75rem] p-4 h-28 flex flex-col justify-between text-left">
+            <button onClick={() => setSheet("supplements")} className="bg-forest text-white rounded-[1.75rem] p-4 h-28 flex flex-col justify-between text-left">
               <span className="text-2xl">💊</span>
               <span>
                 <span className="font-bold text-lg block">Supplements</span>
-                <span className="text-xs text-ink/60">{data?.supplements.length ?? 0} taken</span>
+                <span className="text-xs text-white/85">{data?.supplements.length ?? 0} taken</span>
               </span>
             </button>
             <button onClick={() => setSheet("water")} className="bg-blue text-white rounded-[1.75rem] p-4 h-28 flex flex-col justify-between text-left">
