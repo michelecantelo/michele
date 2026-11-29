@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Headline, Toast, api } from "@/components/ui";
+import { Headline, Sheet, Toast, api } from "@/components/ui";
 import { COPY, savedLine } from "@/lib/copy";
 import { today, prettyDay } from "@/lib/day";
 import { addNutrients, Nutrients, round } from "@/lib/nutrients";
@@ -28,6 +28,7 @@ export default function LogPage() {
   const [showCalories, setShowCalories] = useState(true);
   const [paused, setPaused] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [usualsOpen, setUsualsOpen] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -160,15 +161,6 @@ export default function LogPage() {
       </div>
 
       <div className="fixed left-0 right-0 z-20 max-w-md mx-auto px-4" style={{ bottom: "calc(env(safe-area-inset-bottom) + 84px)" }}>
-        {usuals.length > 0 && (
-          <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
-            {usuals.slice(0, 8).map((u) => (
-              <button key={u.id} disabled={busy} onClick={() => send(u.name)} className="shrink-0 bg-tangerine-tint rounded-full px-4 py-2 text-sm font-medium">
-                {u.name}
-              </button>
-            ))}
-          </div>
-        )}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -176,6 +168,14 @@ export default function LogPage() {
           }}
           className="flex gap-2"
         >
+          <button
+            type="button"
+            onClick={() => setUsualsOpen(true)}
+            className="bg-white rounded-full h-12 px-4 shrink-0 text-sm font-semibold shadow-sm"
+            aria-label="Open usuals"
+          >
+            usuals
+          </button>
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -187,7 +187,36 @@ export default function LogPage() {
           </button>
         </form>
       </div>
-      <div className="h-36" />
+      <div className="h-24" />
+      <Sheet open={usualsOpen} onClose={() => setUsualsOpen(false)} title="usuals">
+        {!usuals.length && <p className="text-sm text-ink/50">none yet. meals you log 3 times can be saved here.</p>}
+        <ul className="space-y-2">
+          {usuals.map((u) => {
+            const t = totalsOf(u.items);
+            return (
+              <li key={u.id}>
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    setUsualsOpen(false);
+                    send(u.name);
+                  }}
+                  className="w-full bg-white rounded-2xl px-4 py-3 text-left flex items-center justify-between"
+                >
+                  <span>
+                    <span className="font-semibold block">{u.name}</span>
+                    <span className="text-xs text-ink/50">
+                      {showCalories && `${round(t.calories, "kcal")} kcal · `}P {round(t.protein_g, "g")} · C {round(t.carbs_g, "g")} · F {round(t.fat_g, "g")}
+                    </span>
+                  </span>
+                  <span className="text-blue font-bold text-lg">+</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="text-xs text-ink/40 mt-4">tap one to add it, then review and save. rename or delete usuals in settings.</p>
+      </Sheet>
       <Toast text={toast} />
     </main>
   );

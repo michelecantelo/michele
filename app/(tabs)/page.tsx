@@ -120,11 +120,11 @@ export default function Today() {
           {/* Quick-log tiles */}
           <div className="grid grid-cols-2 gap-3 px-4 mb-4">
             <Link href={isToday ? "/log" : `/log?day=${day}`} className="bg-tangerine rounded-[1.75rem] p-4 h-28 flex flex-col justify-between">
-              <span className="text-2xl">🍽</span>
+              <TileIcon d="M7 3v8m-3-8v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 2-3 4-3 7h3v11" />
               <span className="font-bold text-lg">Food</span>
             </Link>
             <button onClick={() => setSheet("drinks")} className="bg-sky rounded-[1.75rem] p-4 h-28 flex flex-col justify-between text-left">
-              <span className="text-2xl">☕</span>
+              <TileIcon d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3" />
               <span>
                 <span className="font-bold text-lg block">Drinks</span>
                 <span className="text-xs text-ink/75">
@@ -133,14 +133,14 @@ export default function Today() {
               </span>
             </button>
             <button onClick={() => setSheet("supplements")} className="bg-forest text-white rounded-[1.75rem] p-4 h-28 flex flex-col justify-between text-left">
-              <span className="text-2xl">💊</span>
+              <TileIcon d="M10.5 4.5a4.95 4.95 0 0 1 7 7l-6 6a4.95 4.95 0 0 1-7-7zM8 9l7 7" />
               <span>
                 <span className="font-bold text-lg block">Supplements</span>
                 <span className="text-xs text-white/85">{data?.supplements.length ?? 0} taken</span>
               </span>
             </button>
             <button onClick={() => setSheet("water")} className="bg-blue text-white rounded-[1.75rem] p-4 h-28 flex flex-col justify-between text-left">
-              <span className="text-2xl">💧</span>
+              <TileIcon d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z" />
               <span>
                 <span className="font-bold text-lg block">Water</span>
                 <span className="text-xs text-white/80">{data?.water_oz ?? 0} oz</span>
@@ -310,5 +310,13 @@ export default function Today() {
 
       <Toast text={toast} />
     </main>
+  );
+}
+
+function TileIcon({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
   );
 }
