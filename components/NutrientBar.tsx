@@ -31,7 +31,11 @@ export function NutrientBar({ label, unit, value, target }: { label: string; uni
         {target && (
           <div className="absolute inset-y-0 bg-sky/40" style={{ left: bandStart, width: `calc(${bandEnd} - ${bandStart})` }} />
         )}
-        <div className="absolute inset-y-0 left-0 rounded-full bg-blue" style={{ width: pct(value) }} />
+        {/* orange once past the top of the range; under is just "not done yet" during the day */}
+        <div
+          className={`absolute inset-y-0 left-0 rounded-full ${target?.max !== undefined && value > target.max ? "bg-tangerine" : "bg-blue"}`}
+          style={{ width: pct(value) }}
+        />
       </div>
     </div>
   );

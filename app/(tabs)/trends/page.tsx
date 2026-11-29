@@ -177,7 +177,15 @@ export default function TrendsPage() {
         {mode === "day" ? (
           <DayDetail day={daysA[0]} other={compare ? daysB[0] : undefined} showCal={showCal} />
         ) : (
-          chartKeys.map((k) => <RangeChart key={k} k={k} days={daysA} avgA={sA.intake[k] ?? null} avgB={compare ? sB.intake[k] ?? null : undefined} />)
+          <>
+            <div className="flex gap-4 text-xs text-ink/60 -mt-2">
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-blue" /> in range</span>
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-tangerine" /> over</span>
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-pink" /> under</span>
+              <span className="flex items-center gap-1.5"><span className="w-3 h-2.5 rounded-sm bg-sky/40" /> target</span>
+            </div>
+            {chartKeys.map((k) => <RangeChart key={k} k={k} days={daysA} avgA={sA.intake[k] ?? null} avgB={compare ? sB.intake[k] ?? null : undefined} />)}
+          </>
         )}
       </section>
 
@@ -266,9 +274,13 @@ function RangeChart({ k, days, avgA, avgB }: { k: NutrientKey; days: Day[]; avgA
           if (!b) return null;
           return <rect key={d.day} x={pad + i * colW} y={y(b.hi)} width={colW + 0.5} height={Math.max(1, y(b.lo) - y(b.hi))} fill="rgba(46,155,230,0.35)" />;
         })}
-        {vals.map((v, i) =>
-          v === null ? null : <circle key={i} cx={pad + i * colW + colW / 2} cy={y(v)} r={days.length > 14 ? 3.2 : 4.5} fill="#1A4395" />,
-        )}
+        {vals.map((v, i) => {
+          if (v === null) return null;
+          const tg = days[i].targets[k];
+          // orange = over the target, pink = under it, blue = in range (or no target)
+          const fill = tg?.max !== undefined && v > tg.max ? "#FF7A1A" : tg?.min !== undefined && v < tg.min ? "#F28AB2" : "#1A4395";
+          return <circle key={i} cx={pad + i * colW + colW / 2} cy={y(v)} r={days.length > 14 ? 3.4 : 4.8} fill={fill} />;
+        })}
       </svg>
     </div>
   );
@@ -324,7 +336,17 @@ function DayDetail({ day, other, showCal }: { day?: Day; other?: Day; showCal: b
           <div key={n.key} className="flex justify-between border-b border-mist py-1.5">
             <span className="text-ink/60">{n.label}</span>
             <span className="font-medium">
-              {round(day.totals[n.key], n.unit)}
+              <span
+                className={
+                  tg?.max !== undefined && (day.totals[n.key] ?? 0) > tg.max
+                    ? "text-tangerine"
+                    : tg?.min !== undefined && (day.totals[n.key] ?? 0) < tg.min
+                      ? "text-pink"
+                      : ""
+                }
+              >
+                {round(day.totals[n.key], n.unit)}
+              </span>
               {tg && <span className="text-ink/40">{tg.min !== undefined && tg.max !== undefined ? ` / ${tg.min}–${tg.max}` : tg.max !== undefined ? ` / ≤${tg.max}` : ` / ${tg.min}+`}</span>}
               {other?.logged && <span className="text-ink/40"> (vs {round(other.totals[n.key], n.unit)})</span>}
             </span>
