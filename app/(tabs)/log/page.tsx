@@ -43,7 +43,10 @@ export default function LogPage() {
       .catch(() => {});
   }, []);
 
-  useEffect(() => bottom.current?.scrollIntoView({ behavior: "smooth" }), [msgs, busy]);
+  useEffect(() => {
+    // Braces matter: newer browsers return a Promise here, which React would try to run as cleanup.
+    bottom.current?.scrollIntoView({ behavior: "smooth" });
+  }, [msgs, busy]);
 
   const flash = (t: string) => {
     setToast(t);

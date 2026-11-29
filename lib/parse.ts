@@ -117,17 +117,50 @@ export async function parseWithClaude(
   });
   const block = res.content.find((b) => b.type === "tool_use");
   if (!block || block.type !== "tool_use") throw new Error("No structured result from Claude");
-  const input = block.input as {
-    action: "log" | "ask";
-    question?: string;
-    options?: string[];
-    items?: Item[];
-    assumptions?: string[];
-  };
-  if (input.action === "ask" && input.question && !followUp) {
-    return { kind: "question", question: input.question, options: input.options ?? [] };
+  const input = block.input as Record<string, unknown>;
+  const question = typeof input.question === "string" ? input.question : "";
+  if (input.action === "ask" && question && !followUp) {
+    return { kind: "question", question, options: asArray(input.options).map(String) };
   }
-  const items = (input.items ?? []).filter((i) => i && i.name);
+  const items = cleanItems(input.items);
   if (!items.length) throw new Error("Couldn't read that meal, try rephrasing?");
-  return { kind: "result", items, totals: totalsOf(items), assumptions: input.assumptions ?? [], source: "claude" };
+  return { kind: "result", items, totals: totalsOf(items), assumptions: asArray(input.assumptions).map(String), source: "claude" };
+}
+
+// Models occasionally return nested values as JSON strings; accept both shapes.
+function asArray(v: unknown): unknown[] {
+  if (Array.isArray(v)) return v;
+  if (typeof v === "string") {
+    try {
+      const parsed = JSON.parse(v);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+function cleanItems(v: unknown): Item[] {
+  return asArray(v)
+    .map((raw) => {
+      const i = (typeof raw === "string" ? safeJson(raw) : raw) as Record<string, unknown> | null;
+      if (!i || typeof i.name !== "string") return null;
+      const n = (typeof i.nutrients === "string" ? safeJson(i.nutrients) : i.nutrients) as Record<string, unknown> | null;
+      const nutrients: Nutrients = {};
+      for (const { key } of NUTRIENTS) {
+        const val = Number(n?.[key]);
+        if (n && n[key] !== undefined && n[key] !== null && isFinite(val)) nutrients[key] = val;
+      }
+      return { name: i.name, portion: typeof i.portion === "string" ? i.portion : "", nutrients };
+    })
+    .filter((i): i is Item => i !== null);
+}
+
+function safeJson(s: string): unknown {
+  try {
+    return JSON.parse(s);
+  } catch {
+    return null;
+  }
 }
