@@ -83,3 +83,18 @@ export function overallCloseness(totals: Nutrients, targets: Targets): number | 
   if (!vals.length) return null;
   return vals.reduce((a, b) => a + b, 0) / vals.length;
 }
+
+// General reference amounts for adult women (19-50), from the NIH Office of Dietary Supplements
+// (RDA, or AI where no RDA exists). Shown for context only; not personal targets.
+export const REFERENCE: Partial<Record<NutrientKey, { amount: number; kind: "about" | "limit"; note?: string }>> = {
+  iron_mg: { amount: 18, kind: "about", note: "NIH notes vegetarians may need about 1.8× this" },
+  b12_mcg: { amount: 2.4, kind: "about" },
+  zinc_mg: { amount: 8, kind: "about" },
+  calcium_mg: { amount: 1000, kind: "about" },
+  vit_d_iu: { amount: 600, kind: "about" },
+  iodine_mcg: { amount: 150, kind: "about" },
+  omega3_g: { amount: 1.1, kind: "about", note: "ALA, plant omega-3" },
+  choline_mg: { amount: 425, kind: "about" },
+  niacin_mg: { amount: 14, kind: "about", note: "upper limit for supplements: 35 mg" },
+  sodium_mg: { amount: 2300, kind: "limit" },
+};

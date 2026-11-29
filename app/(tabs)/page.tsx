@@ -6,7 +6,7 @@ import { Headline, SectionTitle, Sheet, Toast, api } from "@/components/ui";
 import { NutrientBar } from "@/components/NutrientBar";
 import { COPY, greeting } from "@/lib/copy";
 import { today, weekOf, parseDay, prettyDay, addDays } from "@/lib/day";
-import { NUTRIENTS, NutrientKey, Nutrients, overallCloseness, round, closeness } from "@/lib/nutrients";
+import { NUTRIENTS, NutrientKey, Nutrients, REFERENCE, overallCloseness, round, closeness } from "@/lib/nutrients";
 import { DAY_TYPES } from "@/lib/activity";
 import type { DayData } from "@/lib/data";
 
@@ -186,16 +186,35 @@ export default function Today() {
               {showMicros ? "hide" : "show"} heart health + micros
             </button>
             {showMicros && (
-              <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                {NUTRIENTS.filter((n) => n.group !== "macro" && n.key !== "sat_fat_g").map((n) => (
-                  <button key={n.key} onClick={() => setNutrient(n.key)} className="flex justify-between border-b border-mist py-1 text-left">
-                    <span className="text-ink/60">{n.label}</span>
-                    <span className="font-medium">
-                      {round(totals[n.key], n.unit)} {n.unit}
-                      {n.key === "niacin_mg" && (totals.niacin_mg ?? 0) > 35 && <span className="text-ink/40"> (UL 35)</span>}
-                    </span>
-                  </button>
-                ))}
+              <div className="grid grid-cols-1 gap-y-1 text-sm">
+                {NUTRIENTS.filter((n) => n.group !== "macro" && n.key !== "sat_fat_g").map((n) => {
+                  const ref = REFERENCE[n.key];
+                  const v = totals[n.key] ?? 0;
+                  return (
+                    <button key={n.key} onClick={() => setNutrient(n.key)} className="border-b border-mist py-2 text-left">
+                      <span className="flex justify-between">
+                        <span className="text-ink/70">{n.label}</span>
+                        <span className="font-medium">
+                          {round(v, n.unit)}
+                          {ref && (
+                            <span className="text-ink/45 font-normal">
+                              {" "}/ {ref.kind === "limit" ? "up to " : ""}
+                              {ref.amount.toLocaleString()}
+                            </span>
+                          )}{" "}
+                          {n.unit}
+                          {ref && ref.kind === "about" && <span className="text-ink/45 font-normal"> · {Math.round((v / ref.amount) * 100)}%</span>}
+                        </span>
+                      </span>
+                      {ref && (
+                        <span className="block h-1.5 bg-mist rounded-full mt-1.5 overflow-hidden">
+                          <span className="block h-full bg-sky rounded-full" style={{ width: `${Math.min(100, (v / ref.amount) * 100)}%` }} />
+                        </span>
+                      )}
+                      {ref?.note && <span className="block text-[11px] text-ink/40 mt-1">{ref.note}</span>}
+                    </button>
+                  );
+                })}
                 {(data?.thc_mg ?? 0) > 0 && (
                   <div className="flex justify-between border-b border-mist py-1">
                     <span className="text-ink/60">THC</span>
