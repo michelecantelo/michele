@@ -1,5 +1,6 @@
 -- Michele app: database schema + seed data.
 -- Paste this whole file into Supabase > SQL Editor > New query, then click Run. Safe to run once.
+-- (Fresh installs only. An existing database gets later changes from the numbered files.)
 
 create extension if not exists pgcrypto;
 
@@ -143,8 +144,9 @@ insert into quick_log_options (category, label, caffeine_mg, sort) values
   ('caffeine', 'Double espresso', 125, 1),
   ('caffeine', 'Black tea', 47, 2),
   ('caffeine', 'Green tea', 28, 3),
-  ('caffeine', 'Cup of coffee', 95, 4),
-  ('caffeine', 'Cold brew', 200, 5);
+  ('caffeine', 'Herbal tea', 0, 4),
+  ('caffeine', 'Cup of coffee', 95, 5),
+  ('caffeine', 'Cold brew', 200, 6);
 
 insert into quick_log_options (category, label, std_drinks, nutrients, sort) values
   ('alcohol', 'Cosmo', 1.3, '{"calories":150,"carbs_g":8,"sugar_g":7}', 1),
