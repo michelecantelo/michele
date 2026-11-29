@@ -1,0 +1,279 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { Headline, Sheet, Toast, api } from "@/components/ui";
+import { NutrientBar } from "@/components/NutrientBar";
+import { COPY, greeting } from "@/lib/copy";
+import { today, weekOf, parseDay, prettyDay, addDays } from "@/lib/day";
+import { NUTRIENTS, overallCloseness, round, closeness } from "@/lib/nutrients";
+import type { DayData } from "@/lib/data";
+
+type Option = {
+  id: string;
+  category: "caffeine" | "alcohol" | "thc" | "supplement" | "water";
+  label: string;
+  caffeine_mg: number;
+  std_drinks: number;
+  thc_mg: number;
+  water_oz: number;
+  note: string | null;
+};
+
+const SHEET_LINES: Record<string, string> = {
+  caffeine: COPY.caffeine,
+  alcohol: COPY.drinks,
+  thc: COPY.thc,
+  supplement: COPY.supplements,
+  water: COPY.water,
+};
+
+export default function Today() {
+  const [day, setDay] = useState(today());
+  const [data, setData] = useState<DayData | null>(null);
+  const [options, setOptions] = useState<Option[]>([]);
+  const [sheet, setSheet] = useState<null | "drinks" | "supplements" | "water">(null);
+  const [showMicros, setShowMicros] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const [customOz, setCustomOz] = useState("");
+
+  const load = useCallback(async (d: string) => {
+    try {
+      setData(await api<DayData>(`/api/day?day=${d}`));
+    } catch {
+      /* redirect handled in api() */
+    }
+  }, []);
+
+  useEffect(() => {
+    load(day);
+  }, [day, load]);
+  useEffect(() => {
+    api<Option[]>("/api/quick").then(setOptions).catch(() => {});
+  }, []);
+
+  const flash = (t: string) => {
+    setToast(t);
+    setTimeout(() => setToast(null), 2000);
+  };
+
+  async function quick(opt: Option, water_oz?: number) {
+    await api("/api/quick", { method: "POST", json: { option_id: opt.id, day, water_oz } });
+    flash(SHEET_LINES[opt.category] ?? "logged");
+    load(day);
+  }
+
+  async function removeQuick(id: string) {
+    await api(`/api/quick?id=${id}`, { method: "DELETE" });
+    load(day);
+  }
+  async function removeFood(id: string) {
+    await api(`/api/food?id=${id}`, { method: "DELETE" });
+    load(day);
+  }
+
+  const t = data?.targets?.values ?? {};
+  const totals = data?.totals ?? {};
+  const showCal = data?.settings.show_calories ?? true;
+  const overall = data ? overallCloseness(totals, t) : null;
+  const proteinDone = closeness(totals.protein_g ?? 0, t.protein_g) === 100;
+  const isToday = day === today();
+  const byCat = (c: Option["category"]) => options.filter((o) => o.category === c);
+  const nothingLogged = data && !data.entries.length && !data.quick.length;
+
+  return (
+    <main>
+      <Headline line={greeting()} kicker={isToday ? prettyDay(day).toLowerCase() : undefined} />
+
+      {/* Week strip */}
+      <div className="px-4 mb-4">
+        <div className="flex items-center justify-between">
+          <button onClick={() => setDay(addDays(day, -7))} className="w-7 text-ink/40" aria-label="Previous week">‹</button>
+          {weekOf(day).map((d) => {
+            const dd = parseDay(d);
+            const sel = d === day;
+            const future = d > today();
+            return (
+              <button
+                key={d}
+                disabled={future}
+                onClick={() => setDay(d)}
+                className={`flex flex-col items-center w-10 py-2 rounded-full transition ${sel ? "bg-blue text-white" : future ? "text-ink/25" : ""}`}
+              >
+                <span className="text-[10px] font-semibold uppercase opacity-70">{dd.toLocaleDateString(undefined, { weekday: "short" }).slice(0, 2)}</span>
+                <span className="text-base font-semibold">{dd.getDate()}</span>
+              </button>
+            );
+          })}
+          <button onClick={() => setDay(addDays(day, 7) > today() ? today() : addDays(day, 7))} className="w-7 text-ink/40" aria-label="Next week">›</button>
+        </div>
+        {!isToday && <p className="text-center text-sm text-ink/50 mt-1">{prettyDay(day)}</p>}
+      </div>
+
+      {data?.paused ? (
+        <div className="mx-4 card p-6 text-center">
+          <p className="text-2xl font-bold">{COPY.paused.bold}</p>
+          <p className="text-ink/60 mt-1">food logging is off. turn it back on in settings.</p>
+        </div>
+      ) : (
+        <>
+          {/* Quick-log tiles */}
+          <div className="grid grid-cols-2 gap-3 px-4 mb-4">
+            <Link href={isToday ? "/log" : `/log?day=${day}`} className="bg-tangerine-tint rounded-[1.75rem] p-4 h-28 flex flex-col justify-between">
+              <span className="text-2xl">🍽</span>
+              <span className="font-bold text-lg">Food</span>
+            </Link>
+            <button onClick={() => setSheet("drinks")} className="bg-sky-tint rounded-[1.75rem] p-4 h-28 flex flex-col justify-between text-left">
+              <span className="text-2xl">☕</span>
+              <span>
+                <span className="font-bold text-lg block">Drinks</span>
+                <span className="text-xs text-ink/60">
+                  {Math.round(data?.caffeine_mg ?? 0)} mg caffeine{data?.std_drinks ? ` · ${data.std_drinks} drinks` : ""}
+                </span>
+              </span>
+            </button>
+            <button onClick={() => setSheet("supplements")} className="bg-leaf-tint rounded-[1.75rem] p-4 h-28 flex flex-col justify-between text-left">
+              <span className="text-2xl">💊</span>
+              <span>
+                <span className="font-bold text-lg block">Supplements</span>
+                <span className="text-xs text-ink/60">{data?.supplements.length ?? 0} taken</span>
+              </span>
+            </button>
+            <button onClick={() => setSheet("water")} className="bg-blue text-white rounded-[1.75rem] p-4 h-28 flex flex-col justify-between text-left">
+              <span className="text-2xl">💧</span>
+              <span>
+                <span className="font-bold text-lg block">Water</span>
+                <span className="text-xs text-white/80">{data?.water_oz ?? 0} oz</span>
+              </span>
+            </button>
+          </div>
+
+          {/* Nutrients */}
+          <section className="mx-4 card p-5 space-y-4 mb-4">
+            <div className="flex items-baseline justify-between">
+              <h2 className="text-lg font-bold">fuel</h2>
+              {overall !== null && !nothingLogged && <span className="text-sm text-ink/60">{Math.round(overall)}% in range</span>}
+            </div>
+            {proteinDone && <p className="text-sm font-semibold text-forest -mt-2">{COPY.proteinInRange}</p>}
+            {showCal && <NutrientBar label="Calories" unit="kcal" value={totals.calories ?? 0} target={t.calories} />}
+            <NutrientBar label="Protein" unit="g" value={totals.protein_g ?? 0} target={t.protein_g} />
+            <NutrientBar label="Carbs" unit="g" value={totals.carbs_g ?? 0} target={t.carbs_g} />
+            <NutrientBar label="Fat" unit="g" value={totals.fat_g ?? 0} target={t.fat_g} />
+            <NutrientBar label="Saturated fat" unit="g" value={totals.sat_fat_g ?? 0} target={t.sat_fat_g} />
+            <NutrientBar label="Fiber" unit="g" value={totals.fiber_g ?? 0} target={t.fiber_g} />
+            <button onClick={() => setShowMicros(!showMicros)} className="text-sm font-semibold text-blue">
+              {showMicros ? "hide" : "show"} heart health + micros
+            </button>
+            {showMicros && (
+              <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                {NUTRIENTS.filter((n) => n.group !== "macro" && n.key !== "sat_fat_g").map((n) => (
+                  <div key={n.key} className="flex justify-between border-b border-mist py-1">
+                    <span className="text-ink/60">{n.label}</span>
+                    <span className="font-medium">
+                      {round(totals[n.key], n.unit)} {n.unit}
+                      {n.key === "niacin_mg" && (totals.niacin_mg ?? 0) > 35 && <span className="text-ink/40"> (UL 35)</span>}
+                    </span>
+                  </div>
+                ))}
+                {(data?.thc_mg ?? 0) > 0 && (
+                  <div className="flex justify-between border-b border-mist py-1">
+                    <span className="text-ink/60">THC</span>
+                    <span className="font-medium">{data?.thc_mg} mg</span>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+
+          {/* Log for the day */}
+          <section className="mx-4 card p-5">
+            <h2 className="text-lg font-bold mb-3">the log</h2>
+            {nothingLogged && <p className="text-sm text-ink/50">{COPY.empty}</p>}
+            <ul className="divide-y divide-mist">
+              {data?.entries.map((e: DayData["entries"][number]) => (
+                <li key={e.id} className="py-2.5 flex items-start justify-between gap-3">
+                  <div>
+                    <p className="font-medium leading-tight">{(e.items as { name: string }[]).map((i) => i.name).join(", ")}</p>
+                    <p className="text-xs text-ink/50">
+                      {new Date(e.logged_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+                      {showCal && ` · ${round(e.totals.calories, "kcal")} kcal`} · P {round(e.totals.protein_g, "g")}
+                    </p>
+                  </div>
+                  <button onClick={() => removeFood(e.id)} className="text-ink/30 text-sm px-2" aria-label="Delete">✕</button>
+                </li>
+              ))}
+              {data?.quick.map((q: DayData["quick"][number]) => (
+                <li key={q.id} className="py-2.5 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="font-medium leading-tight">{q.label}</p>
+                    <p className="text-xs text-ink/50">
+                      {new Date(q.logged_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} · {q.category}
+                      {q.category === "water" && ` · ${q.water_oz} oz`}
+                    </p>
+                  </div>
+                  <button onClick={() => removeQuick(q.id)} className="text-ink/30 text-sm px-2" aria-label="Delete">✕</button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      )}
+
+      <Sheet open={sheet === "drinks"} onClose={() => setSheet(null)} title="drinks">
+        {(["caffeine", "alcohol", "thc"] as const).map((cat) => (
+          <div key={cat} className="mb-5">
+            <p className="text-xs font-semibold uppercase text-ink/50 mb-2">{cat === "thc" ? "thc (5 mg gummy)" : cat}</p>
+            <div className="flex flex-wrap gap-2">
+              {byCat(cat).map((o) => (
+                <button key={o.id} onClick={() => quick(o)} className="bg-white rounded-full px-4 py-2.5 text-sm font-medium active:bg-sky-tint">
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </Sheet>
+
+      <Sheet open={sheet === "supplements"} onClose={() => setSheet(null)} title="supplements">
+        <div className="space-y-2">
+          {byCat("supplement").map((o) => {
+            const taken = data?.supplements.includes(o.label);
+            return (
+              <button key={o.id} onClick={() => quick(o)} className="w-full bg-white rounded-2xl px-4 py-3 flex items-center justify-between text-left">
+                <span className="font-medium">{o.label}</span>
+                {taken ? <span className="text-forest text-sm font-semibold">taken ✓</span> : <span className="text-ink/30">+</span>}
+              </button>
+            );
+          })}
+        </div>
+      </Sheet>
+
+      <Sheet open={sheet === "water"} onClose={() => setSheet(null)} title="water">
+        <div className="flex flex-wrap gap-2 mb-4">
+          {byCat("water").map((o) => (
+            <button key={o.id} onClick={() => quick(o)} className="bg-white rounded-full px-4 py-2.5 text-sm font-medium">
+              {o.label} ({o.water_oz} oz)
+            </button>
+          ))}
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const oz = Number(customOz);
+            const glass = byCat("water")[0];
+            if (glass && oz > 0) {
+              quick(glass, oz);
+              setCustomOz("");
+            }
+          }}
+          className="flex gap-2"
+        >
+          <input value={customOz} onChange={(e) => setCustomOz(e.target.value)} inputMode="decimal" placeholder="custom oz" className="flex-1 bg-white rounded-full px-4 py-2.5" />
+          <button className="bg-blue text-white rounded-full px-5 font-semibold">add</button>
+        </form>
+      </Sheet>
+
+      <Toast text={toast} />
+    </main>
+  );
+}

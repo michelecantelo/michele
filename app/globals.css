@@ -1,0 +1,54 @@
+@import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+@theme {
+  --color-cream: #F7F4EE;
+  --color-ink: #111111;
+  --color-sky: #4192C1;
+  --color-blue: #1A4395;
+  --color-navy: #172356;
+  --color-tangerine: #F28A2E;
+  --color-poppy: #D94A33;
+  --color-forest: #1E7D46;
+  --color-leaf: #4CAF50;
+  --color-sky-tint: #D6E2E6;
+  --color-blue-tint: #CFD4DE;
+  --color-tangerine-tint: #F6E1CB;
+  --color-poppy-tint: #F2D5CC;
+  --color-forest-tint: #D0DFD0;
+  --color-leaf-tint: #D8E8D2;
+  --color-mist: #ECE9E3;
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 1.75rem;
+}
+
+html,
+body {
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+body {
+  padding-top: env(safe-area-inset-top);
+}
+
+input,
+textarea,
+select {
+  font-size: 16px; /* stops iOS from zooming on focus */
+}
+
+.card {
+  background: white;
+  border-radius: var(--radius-card);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}

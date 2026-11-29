@@ -1,0 +1,39 @@
+name: Weekly backup
+
+on:
+  schedule:
+    - cron: "17 8 * * 0" # Sundays, ~3-4am New York time
+  workflow_dispatch: {} # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save @supabase/supabase-js
+      - run: node scripts/backup.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      - name: Commit to the backups branch
+        run: |
+          git config user.name "michele-backup"
+          git config user.email "backup@users.noreply.github.com"
+          mv backup-out /tmp/backup-out
+          git fetch origin backups || true
+          if git rev-parse --verify origin/backups >/dev/null 2>&1; then
+            git checkout -B backups origin/backups
+          else
+            git checkout --orphan backups
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+          rm -rf latest && mkdir latest && cp -r /tmp/backup-out/* latest/
+          git add latest
+          git commit -m "backup $(date -u +%Y-%m-%d)" || echo "no changes"
+          git push origin backups
