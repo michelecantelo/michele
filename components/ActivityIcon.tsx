@@ -10,8 +10,9 @@ const SHAPES: Record<Kind, React.ReactNode> = {
   ),
   run: (
     <>
-      <circle cx="13" cy="4" r="1.2" />
-      <path d="M4 17l5 1 .75-1.5M15 21v-4l-4-3 1-6M7 12V9l5-1 3 3 3 1" />
+      <circle cx="14" cy="4" r="1.2" />
+      {/* runner nudged right to make room for speed lines, so it reads differently from walk */}
+      <path d="M5 17l5 1 .75-1.5M16 21v-4l-4-3 1-6M8 12V9l5-1 3 3 3 1M1.5 7h3M1 10.5h3M1.5 14h2.5" />
     </>
   ),
   strength: (
