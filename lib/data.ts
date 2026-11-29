@@ -11,6 +11,23 @@ export type Settings = {
   dismissed_usual_signatures: string[];
 };
 
+function prevDay(day: string): string {
+  const d = new Date(day + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
+export type HealthDay = {
+  day: string;
+  active_kcal: number | null;
+  resting_kcal: number | null;
+  steps: number | null;
+  distance_mi: number | null;
+  sleep_min: number | null;
+  resting_hr: number | null;
+  hrv_ms: number | null;
+};
+
 export async function getSettings(): Promise<Settings> {
   const { data, error } = await db().from("settings").select("*").eq("id", 1).single();
   if (error) throw error;
@@ -33,11 +50,13 @@ export function isPaused(s: Settings, day: string): boolean {
 }
 
 export async function getDay(day: string) {
-  const [food, quick, settings, targets] = await Promise.all([
+  const [food, quick, settings, targets, health, healthPrev] = await Promise.all([
     db().from("food_entries").select("*").eq("day", day).order("logged_at"),
     db().from("quick_logs").select("*").eq("day", day).order("logged_at"),
     getSettings(),
     getTargetsFor(day),
+    db().from("daily_health").select("*").eq("day", day).maybeSingle(),
+    db().from("daily_health").select("*").eq("day", prevDay(day)).maybeSingle(),
   ]);
   if (food.error) throw food.error;
   if (quick.error) throw quick.error;
@@ -68,6 +87,10 @@ export async function getDay(day: string) {
     targets,
     settings,
     paused: isPaused(settings, day),
+    // Apple Health numbers for this day (info only; never changes targets). Null until synced.
+    // Sleep is stored on the day you woke up; activity on the day it happened.
+    health: (health.error ? null : health.data) as HealthDay | null,
+    healthPrev: (healthPrev.error ? null : healthPrev.data) as HealthDay | null,
   };
 }
 

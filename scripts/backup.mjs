@@ -22,6 +22,7 @@ const TABLES = [
   "activities",
   "hobbies",
   "hobby_logs",
+  "daily_health",
 ];
 
 function toCsv(rows) {
@@ -39,6 +40,7 @@ for (const t of TABLES) {
   const rows = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await db.from(t).select("*").range(from, from + 999);
+    if (error && error.code === "42P01") break; // table not created yet
     if (error) throw new Error(`${t}: ${error.message}`);
     rows.push(...data);
     if (data.length < 1000) break;

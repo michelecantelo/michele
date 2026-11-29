@@ -185,6 +185,41 @@ export default function Today() {
             )}
           </section>
 
+          {/* Apple Health (info only). Today shows last night's sleep + yesterday's activity,
+              since each day's numbers arrive the next morning. */}
+          {(() => {
+            const act = isToday ? data?.healthPrev : data?.health;
+            const sleep = data?.health?.sleep_min ?? null;
+            if (!act && sleep === null) return null;
+            const stats = [
+              { label: isToday ? "sleep last night" : "sleep", value: sleep !== null ? `${Math.floor(sleep / 60)}h ${Math.round(sleep % 60)}m` : null },
+              { label: "steps", value: act?.steps != null ? Math.round(act.steps).toLocaleString() : null },
+              { label: "distance", value: act?.distance_mi != null ? `${act.distance_mi.toFixed(1)} mi` : null },
+              { label: "resting HR", value: act?.resting_hr != null ? `${Math.round(act.resting_hr)} bpm` : null },
+              { label: "HRV", value: act?.hrv_ms != null ? `${Math.round(act.hrv_ms)} ms` : null },
+              ...(showCal
+                ? [
+                    { label: "active energy", value: act?.active_kcal != null ? `${Math.round(act.active_kcal)} kcal` : null },
+                    { label: "resting energy", value: act?.resting_kcal != null ? `${Math.round(act.resting_kcal)} kcal` : null },
+                  ]
+                : []),
+            ].filter((x) => x.value !== null);
+            return (
+              <section className="mx-4 card p-5 mb-4">
+                <h2 className="text-lg font-bold">body stats</h2>
+                <p className="text-xs text-ink/50 mb-3">{isToday ? "yesterday + last night" : "this day"}</p>
+                <div className="grid grid-cols-3 gap-3 text-center">
+                  {stats.map((x) => (
+                    <div key={x.label} className="bg-cream rounded-2xl py-3">
+                      <p className="font-bold">{x.value}</p>
+                      <p className="text-[11px] text-ink/50">{x.label}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            );
+          })()}
+
           {/* Log for the day */}
           <section className="mx-4 card p-5">
             <h2 className="text-lg font-bold mb-3">the log</h2>
