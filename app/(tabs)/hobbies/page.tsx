@@ -16,7 +16,7 @@ export default function HobbiesPage() {
   const [page, setPage] = useState(0);
   const [hobbies, setHobbies] = useState<Hobby[]>([]);
   const [logs, setLogs] = useState<Log[]>([]);
-  const [openDay, setOpenDay] = useState<string | null>(null);
+  const [selected, setSelected] = useState(today());
   const [editing, setEditing] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const win = calendarWindow(page);
@@ -93,67 +93,63 @@ export default function HobbiesPage() {
           {win.days.map((d) => {
             const future = d > t;
             const any = hobbies.some((h) => on(h.id, d));
+            const isSel = d === selected;
             return (
               <button
                 key={d}
                 disabled={future}
-                onClick={() => setOpenDay(d)}
+                onClick={() => setSelected(d)}
+                aria-pressed={isSel}
                 aria-label={`${prettyDay(d)}: ${hobbies.filter((h) => on(h.id, d)).map((h) => h.name).join(", ") || "nothing logged"}`}
-                className={`relative w-11 h-11 rounded-full grid place-items-center ${d === t ? "ring-2 ring-ink" : ""} ${
-                  future ? "bg-mist/50" : any ? "bg-white shadow-sm" : "bg-mist"
+                className={`relative w-11 h-11 rounded-full flex flex-col items-center justify-center ${future ? "bg-mist/50" : "bg-mist"} ${
+                  isSel ? "ring-2 ring-blue ring-offset-2" : d === t ? "ring-2 ring-ink" : ""
                 }`}
               >
-                {any ? (
-                  <span className="grid grid-cols-3 gap-[3px]">
+                <span className={`font-semibold leading-none ${any ? "text-[10px]" : "text-sm"} ${future ? "text-ink/25" : "text-ink/60"}`}>
+                  {parseDay(d).getDate()}
+                </span>
+                {any && (
+                  <span className="grid grid-cols-3 gap-[2px] mt-[3px]">
                     {slots.map((h, i) => (
-                      <span key={i} className="w-[7px] h-[7px] rounded-full" style={{ background: h && on(h.id, d) ? h.color : "transparent" }} />
+                      <span key={i} className="w-[6px] h-[6px] rounded-full" style={{ background: h && on(h.id, d) ? h.color : "transparent" }} />
                     ))}
                   </span>
-                ) : (
-                  <span className={`text-sm font-semibold ${future ? "text-ink/25" : "text-ink/60"}`}>{parseDay(d).getDate()}</span>
                 )}
               </button>
             );
           })}
         </div>
 
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-2 mt-5 text-sm">
-          {counts.map(({ h, n }) => (
-            <li key={h.id} className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full shrink-0" style={{ background: h.color }} />
-              <span className="truncate">{h.name}</span>
-              <span className="text-ink/40 text-xs ml-auto">{n}</span>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-5 pt-4 border-t border-mist">
+          <p className="text-sm font-semibold mb-3">
+            {selected === t ? "today" : prettyDay(selected).toLowerCase()}
+            <span className="font-normal text-ink/45"> · tap to log</span>
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {hobbies.map((h) => {
+              const lit = on(h.id, selected);
+              const n = counts.find((c) => c.h.id === h.id)?.n ?? 0;
+              return (
+                <button
+                  key={h.id}
+                  onClick={() => toggle(h, selected)}
+                  aria-pressed={lit}
+                  className="rounded-2xl px-3 py-3 text-left font-semibold text-sm transition flex items-center gap-2"
+                  style={{ background: lit ? h.color : "#F3F4F6", color: lit ? (h.color === "#FFD25E" ? "#111111" : "#FFFFFF") : "#111111" }}
+                >
+                  <span className="w-3 h-3 rounded-full shrink-0 ring-2 ring-white/70" style={{ background: lit ? "#FFFFFF" : h.color }} />
+                  <span className="truncate">{h.name}</span>
+                  <span className={`ml-auto text-xs font-normal ${lit ? "opacity-80" : "text-ink/40"}`}>{n}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-[11px] text-ink/40 mt-2">numbers = days logged in these 7 weeks</p>
+        </div>
         <button onClick={() => setEditing(true)} className="mt-4 text-sm font-semibold text-blue">
           edit hobbies
         </button>
       </section>
-
-      <Sheet open={!!openDay} onClose={() => setOpenDay(null)} title={openDay ? prettyDay(openDay).toLowerCase() : ""}>
-        <div className="grid grid-cols-2 gap-2">
-          {openDay &&
-            hobbies.map((h) => {
-              const lit = on(h.id, openDay);
-              return (
-                <button
-                  key={h.id}
-                  onClick={() => toggle(h, openDay)}
-                  aria-pressed={lit}
-                  className="rounded-2xl px-4 py-4 text-left font-semibold transition"
-                  style={{ background: lit ? h.color : "#FFFFFF", color: lit ? "#FFFFFF" : "#111111" }}
-                >
-                  <span className="flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full ring-2 ring-white/70" style={{ background: lit ? "#FFFFFF" : h.color }} />
-                    {h.name}
-                  </span>
-                </button>
-              );
-            })}
-        </div>
-        <p className="text-xs text-ink/40 mt-4">tap to log, tap again to undo.</p>
-      </Sheet>
 
       <Sheet open={editing} onClose={() => setEditing(false)} title="edit hobbies">
         <ul className="space-y-3">
