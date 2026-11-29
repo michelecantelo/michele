@@ -20,7 +20,7 @@ export const COPY = {
   thc: "a little treat for a little guy",
   supplements: "vitamins: secured",
   restDay: "rest day best day",
-  activity: { plain: "", bold: "LFG" },
+  activity: { plain: "Recent ", bold: "Shenanigans" },
   hobbies: { plain: "", bold: "hobbies", after: " & habits" },
   trends: { plain: "", bold: "trendy" },
   paused: { plain: "", bold: "pause mode!" },

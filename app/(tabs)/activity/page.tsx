@@ -6,7 +6,7 @@ import { ActivityIcon } from "@/components/ActivityIcon";
 import { COPY } from "@/lib/copy";
 import { today, parseDay, prettyDay } from "@/lib/day";
 import { calendarWindow, WEEKDAYS } from "@/lib/calendar";
-import { DayActivity, KINDS, fmtDuration, fmtMiles, summarizeDay } from "@/lib/activity";
+import { DayActivity, KINDS, KIND_STYLE, fmtDuration, fmtMiles, summarizeDay } from "@/lib/activity";
 
 type Act = DayActivity & { day: string; start_time: string };
 type Status = { configured: boolean; connected: boolean; last_sync_at: string | null };
@@ -140,14 +140,18 @@ export default function ActivityPage() {
                 disabled={future}
                 onClick={() => setOpenDay(d)}
                 aria-label={`${prettyDay(d)}${list.length ? `, ${list.length} activities` : ""}`}
+                style={s.main ? { background: KIND_STYLE[s.main].bg, color: KIND_STYLE[s.main].fg } : undefined}
                 className={`relative w-11 h-11 rounded-full grid place-items-center text-sm font-semibold transition ${
-                  s.main ? "bg-blue text-white" : isToday ? "bg-white ring-2 ring-ink" : future ? "bg-mist/50 text-ink/25" : "bg-mist text-ink/70"
+                  s.main ? "" : isToday ? "bg-white ring-2 ring-ink" : future ? "bg-mist/50 text-ink/25" : "bg-mist text-ink/70"
                 } ${isToday && s.main ? "ring-2 ring-offset-2 ring-ink" : ""}`}
               >
                 {s.main ? <ActivityIcon kind={s.main} size={20} /> : date}
                 {s.walkBadge && !s.second && <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-tangerine ring-2 ring-white" />}
                 {s.second && (
-                  <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-navy text-white grid place-items-center ring-2 ring-white">
+                  <span
+                    className="absolute -top-1 -right-1 w-5 h-5 rounded-full grid place-items-center ring-2 ring-white"
+                    style={{ background: KIND_STYLE[s.second].bg, color: KIND_STYLE[s.second].fg }}
+                  >
                     <ActivityIcon kind={s.second} size={11} />
                   </span>
                 )}
@@ -160,7 +164,9 @@ export default function ActivityPage() {
         <div className="flex flex-wrap gap-x-4 gap-y-2 mt-5 text-xs text-ink/60">
           {KINDS.map((k) => (
             <span key={k.key} className="flex items-center gap-1.5">
-              <ActivityIcon kind={k.key} size={14} />
+              <span className="w-6 h-6 rounded-full grid place-items-center" style={{ background: KIND_STYLE[k.key].bg, color: KIND_STYLE[k.key].fg }}>
+                <ActivityIcon kind={k.key} size={13} />
+              </span>
               {k.label}
             </span>
           ))}
@@ -182,7 +188,7 @@ export default function ActivityPage() {
           {open.map((a) => (
             <li key={a.strava_id} className="bg-white rounded-2xl p-4">
               <div className="flex items-center gap-3">
-                <span className="w-10 h-10 rounded-full bg-blue text-white grid place-items-center shrink-0">
+                <span className="w-10 h-10 rounded-full grid place-items-center shrink-0" style={{ background: KIND_STYLE[a.kind].bg, color: KIND_STYLE[a.kind].fg }}>
                   <ActivityIcon kind={a.kind} />
                 </span>
                 <div className="min-w-0">
