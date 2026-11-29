@@ -1,0 +1,52 @@
+import type { Kind } from "@/lib/activity";
+
+// Line icons for each activity kind (strength is a kettlebell).
+const SHAPES: Record<Kind, React.ReactNode> = {
+  walk: (
+    <>
+      <circle cx="13" cy="4" r="1.2" />
+      <path d="M7 21l3-4M16 21l-2-4-3-3 1-6M6 12l2-3 4-1 3 3 3 1" />
+    </>
+  ),
+  run: (
+    <>
+      <circle cx="13" cy="4" r="1.2" />
+      <path d="M4 17l5 1 .75-1.5M15 21v-4l-4-3 1-6M7 12V9l5-1 3 3 3 1" />
+    </>
+  ),
+  strength: (
+    <>
+      <path d="M9 10.5V8a3 3 0 0 1 6 0v2.5" />
+      <circle cx="12" cy="15" r="5" />
+    </>
+  ),
+  swim: (
+    <>
+      <circle cx="16" cy="6.5" r="1.4" />
+      <path d="M6 12l4-3 3 2 2-1M2 17c2 1.4 4 1.4 6 0s4-1.4 6 0 4 1.4 6 0" />
+    </>
+  ),
+  bike: (
+    <>
+      <circle cx="6" cy="16" r="3.5" />
+      <circle cx="18" cy="16" r="3.5" />
+      <path d="M6 16l4-7h5l3 7M10 9l2 7M13 6h3" />
+    </>
+  ),
+  hot_yoga: <path d="M12 12c2-2.96 0-7-1-8 0 3.04-1.77 4.74-3 6-1.23 1.26-2 3.24-2 5a6 6 0 1 0 12 0c0-1.53-1.06-3.94-2-5-1.79 3-2.79 3-4 2z" />,
+  yoga: (
+    <>
+      <circle cx="12" cy="4.5" r="1.4" />
+      <path d="M12 7.5v6M6 10l6 2 6-2M7 19l5-5.5 5 5.5M4 20h16" />
+    </>
+  ),
+  other: <path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z" />,
+};
+
+export function ActivityIcon({ kind, size = 20 }: { kind: Kind; size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {SHAPES[kind]}
+    </svg>
+  );
+}

@@ -7,6 +7,7 @@ import { NutrientBar } from "@/components/NutrientBar";
 import { COPY, greeting } from "@/lib/copy";
 import { today, weekOf, parseDay, prettyDay, addDays } from "@/lib/day";
 import { NUTRIENTS, overallCloseness, round, closeness } from "@/lib/nutrients";
+import { DAY_TYPES } from "@/lib/activity";
 import type { DayData } from "@/lib/data";
 
 type Option = {
@@ -160,6 +161,19 @@ export default function Today() {
               {overall !== null && !nothingLogged && <span className="text-sm text-ink/60">{Math.round(overall)}% in range</span>}
             </div>
             {proteinDone && <p className="text-sm font-semibold text-forest -mt-2">{COPY.proteinInRange}</p>}
+            {data && (data.addon.calories > 0 || data.addon.carbs_g > 0 || data.addon.protein_g > 0) && (
+              <p className="text-sm text-ink/70 -mt-2 bg-sky-tint rounded-2xl px-3 py-2">
+                {DAY_TYPES.filter((d) => data.dayTypes.includes(d.key)).map((d) => d.label.toLowerCase()).join(" + ")} day: extra fuel{" "}
+                {[
+                  showCal && data.addon.calories ? `+${data.addon.calories} kcal` : null,
+                  data.addon.carbs_g ? `+${data.addon.carbs_g} g carbs` : null,
+                  data.addon.protein_g ? `+${data.addon.protein_g} g protein` : null,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}{" "}
+                added to today&apos;s targets
+              </p>
+            )}
             {showCal && <NutrientBar label="Calories" unit="kcal" value={totals.calories ?? 0} target={t.calories} />}
             <NutrientBar label="Protein" unit="g" value={totals.protein_g ?? 0} target={t.protein_g} />
             <NutrientBar label="Carbs" unit="g" value={totals.carbs_g ?? 0} target={t.carbs_g} />

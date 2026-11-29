@@ -6,8 +6,9 @@ import { COPY } from "@/lib/copy";
 import { today, addDays, prettyDay } from "@/lib/day";
 import { NUTRIENTS, NutrientKey, Targets } from "@/lib/nutrients";
 import type { Settings } from "@/lib/data";
+import { DAY_TYPES, Addons } from "@/lib/activity";
 
-type TargetRow = { id: string; effective_from: string; values: Targets };
+type TargetRow = { id: string; effective_from: string; values: Targets; day_type_addons: Addons };
 type Usual = { id: string; name: string; times_logged: number };
 
 const TARGET_FIELDS: { key: NutrientKey; mode: "range" | "limit" }[] = [
@@ -23,6 +24,7 @@ export default function SettingsPage() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [history, setHistory] = useState<TargetRow[]>([]);
   const [draft, setDraft] = useState<Record<string, { min?: string; max?: string }>>({});
+  const [addons, setAddons] = useState<Record<string, { calories?: string; carbs_g?: string; protein_g?: string }>>({});
   const [usuals, setUsuals] = useState<Usual[]>([]);
   const [pantry, setPantry] = useState("");
   const [toast, setToast] = useState<string | null>(null);
@@ -43,6 +45,12 @@ export default function SettingsPage() {
       d[f.key] = { min: v?.min?.toString() ?? "", max: v?.max?.toString() ?? "" };
     }
     setDraft(d);
+    const a: Record<string, { calories?: string; carbs_g?: string; protein_g?: string }> = {};
+    for (const t of DAY_TYPES) {
+      const v = current?.day_type_addons?.[t.key];
+      a[t.key] = { calories: v?.calories?.toString() ?? "", carbs_g: v?.carbs_g?.toString() ?? "", protein_g: v?.protein_g?.toString() ?? "" };
+    }
+    setAddons(a);
   }
 
   useEffect(() => {
@@ -66,7 +74,16 @@ export default function SettingsPage() {
     try {
       await api("/api/targets", {
         method: "POST",
-        json: { values: draft, today: today(), effective_from: start === "today" ? today() : addDays(today(), 1) },
+        json: {
+          values: draft,
+          day_type_addons: Object.fromEntries(
+            Object.entries(addons)
+              .map(([k, v]) => [k, Object.fromEntries(Object.entries(v).filter(([, n]) => n !== "" && Number(n) > 0).map(([f, n]) => [f, Number(n)]))])
+              .filter(([, v]) => Object.keys(v as object).length),
+          ),
+          today: today(),
+          effective_from: start === "today" ? today() : addDays(today(), 1),
+        },
       });
       flash(start === "today" ? "new targets start today" : "new targets start tomorrow");
       loadTargets();
@@ -126,6 +143,33 @@ export default function SettingsPage() {
             );
           })}
         </div>
+        <details className="mt-5">
+          <summary className="text-sm font-semibold text-blue">workout fuel add-ons</summary>
+          <p className="text-xs text-ink/50 mt-2 mb-3">extra fuel added to a day&apos;s targets based on that day&apos;s strava workouts. blank = no change. biggest add-on wins on multi-workout days.</p>
+          <div className="space-y-2">
+            <div className="grid grid-cols-[1fr_4rem_4rem_4rem] gap-2 text-[11px] text-ink/45 font-semibold">
+              <span />
+              <span className="text-center">kcal</span>
+              <span className="text-center">carbs g</span>
+              <span className="text-center">protein g</span>
+            </div>
+            {DAY_TYPES.filter((d) => d.key !== "rest").map((d) => (
+              <div key={d.key} className="grid grid-cols-[1fr_4rem_4rem_4rem] gap-2 items-center">
+                <span className="text-sm">{d.label}</span>
+                {(["calories", "carbs_g", "protein_g"] as const).map((f) => (
+                  <input
+                    key={f}
+                    inputMode="decimal"
+                    value={addons[d.key]?.[f] ?? ""}
+                    onChange={(e) => setAddons((a) => ({ ...a, [d.key]: { ...a[d.key], [f]: e.target.value } }))}
+                    className="w-full bg-cream rounded-xl px-2 py-2 text-center text-sm"
+                    aria-label={`${d.label} extra ${f}`}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
+        </details>
         <div className="flex gap-2 mt-5">
           <button onClick={() => saveTargets("today")} className="flex-1 bg-blue text-white rounded-full py-3 text-sm font-semibold">
             start today

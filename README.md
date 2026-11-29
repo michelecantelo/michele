@@ -21,8 +21,10 @@ Next.js on Vercel, Supabase Postgres, Claude API for food parsing.
 
 ## Build phases
 
-- Phase 1 (this): food chat + usuals + pantry, quick logs, water, targets with history, pause mode, backups.
-- Phase 2: Strava connect, 45-day activity calendar, day types.
-- Phase 3: hobby tracker, Trends (closeness, range charts, comparisons).
+- Today, food chat + usuals + pantry, quick logs, water, targets with history, pause mode, backups.
+- Activity: Strava connect (Settings link on the Activity tab), 7-week calendar, retagging, workout fuel add-ons.
+- Hobbies: 6-dot tracker with rename/recolor/swap.
+- Trends: closeness, range charts, month heatmap, day/week/month/custom comparisons.
+- Diagnostics + error log in Settings; Apple Health daily sync via /api/health.
 
 All playful copy lives in `lib/copy.ts`.

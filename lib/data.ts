@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { addNutrients, Nutrients, Targets } from "@/lib/nutrients";
+import { Addons, addonFor, dayTypesOf, kindOf, DayActivity } from "@/lib/activity";
 
 export type Settings = {
   show_calories: boolean;
@@ -34,15 +35,17 @@ export async function getSettings(): Promise<Settings> {
   return data as Settings;
 }
 
-export async function getTargetsFor(day: string): Promise<{ values: Targets; effective_from: string } | null> {
+export async function getTargetsFor(day: string): Promise<{ values: Targets; effective_from: string; day_type_addons: Addons } | null> {
   const { data, error } = await db()
     .from("targets")
-    .select("effective_from, values")
+    .select("effective_from, values, day_type_addons")
     .lte("effective_from", day)
     .order("effective_from", { ascending: false })
     .limit(1);
   if (error) throw error;
-  return data?.[0] ? { values: data[0].values as Targets, effective_from: data[0].effective_from } : null;
+  return data?.[0]
+    ? { values: data[0].values as Targets, effective_from: data[0].effective_from, day_type_addons: (data[0].day_type_addons ?? {}) as Addons }
+    : null;
 }
 
 export function isPaused(s: Settings, day: string): boolean {
@@ -50,13 +53,14 @@ export function isPaused(s: Settings, day: string): boolean {
 }
 
 export async function getDay(day: string) {
-  const [food, quick, settings, targets, health, healthPrev] = await Promise.all([
+  const [food, quick, settings, targets, health, healthPrev, acts] = await Promise.all([
     db().from("food_entries").select("*").eq("day", day).order("logged_at"),
     db().from("quick_logs").select("*").eq("day", day).order("logged_at"),
     getSettings(),
     getTargetsFor(day),
     db().from("daily_health").select("*").eq("day", day).maybeSingle(),
     db().from("daily_health").select("*").eq("day", prevDay(day)).maybeSingle(),
+    db().from("activities").select("*").eq("day", day),
   ]);
   if (food.error) throw food.error;
   if (quick.error) throw quick.error;
@@ -74,8 +78,27 @@ export async function getDay(day: string) {
     if (q.category === "supplement") supplements.push(q.label);
   }
 
+  // Workout day types can add fuel to the day's targets (amounts Michele sets; default none).
+  const dayActs: DayActivity[] = (acts.error ? [] : acts.data).map((a) => ({
+    ...a,
+    duration_s: Number(a.duration_s),
+    distance_m: Number(a.distance_m),
+    kind: kindOf(a.type, a.name, a.manual_type),
+  }));
+  const dayTypes = dayTypesOf(dayActs);
+  const addon = addonFor(dayTypes, targets?.day_type_addons);
+  const adjusted: Targets = { ...(targets?.values ?? {}) };
+  for (const k of ["calories", "carbs_g", "protein_g"] as const) {
+    const add = addon[k];
+    const t = adjusted[k];
+    if (add && t) adjusted[k] = { ...(t.min !== undefined && { min: t.min + add }), ...(t.max !== undefined && { max: t.max + add }) };
+  }
+
   return {
     day,
+    dayTypes,
+    addon,
+    activities: dayActs,
     entries: food.data,
     quick: quick.data,
     totals,
@@ -84,7 +107,7 @@ export async function getDay(day: string) {
     thc_mg: thc,
     water_oz: Math.round(water * 10) / 10,
     supplements,
-    targets,
+    targets: targets ? { ...targets, values: adjusted, base: targets.values } : null,
     settings,
     paused: isPaused(settings, day),
     // Apple Health numbers for this day (info only; never changes targets). Null until synced.

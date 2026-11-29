@@ -10,7 +10,7 @@ export const GET = safe(async function GET() {
   const env = (k: string) => process.env[k]?.trim();
 
   // 1. Environment variables present (and obvious paste mistakes)
-  for (const k of ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "ANTHROPIC_API_KEY", "APP_PASSCODE", "APP_SECRET", "HEALTH_TOKEN"]) {
+  for (const k of ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "ANTHROPIC_API_KEY", "APP_PASSCODE", "APP_SECRET", "HEALTH_TOKEN", "STRAVA_CLIENT_ID", "STRAVA_CLIENT_SECRET"]) {
     const v = process.env[k];
     let detail = v ? "set" : "missing";
     let ok = !!v;
@@ -32,7 +32,7 @@ export const GET = safe(async function GET() {
   const key = env("SUPABASE_SERVICE_ROLE_KEY");
   if (url && key) {
     const sb = createClient(url, key, { auth: { persistSession: false } });
-    for (const t of ["settings", "targets", "usuals", "quick_log_options", "food_entries", "quick_logs", "daily_health", "error_log"]) {
+    for (const t of ["settings", "targets", "usuals", "quick_log_options", "food_entries", "quick_logs", "daily_health", "error_log", "activities", "hobbies", "hobby_logs", "strava_tokens"]) {
       try {
         const { error, count } = await sb.from(t).select("*", { count: "exact", head: true });
         checks.push({
