@@ -16,7 +16,32 @@ const norm = (s: string) =>
 export function matchUsual(text: string, usuals: Usual[]): Usual | null {
   const t = norm(text);
   if (!t) return null;
-  return usuals.find((u) => norm(u.name) === t) ?? null;
+  const exact = usuals.find((u) => norm(u.name) === t);
+  if (exact) return exact;
+  // Forgive small typos ("protein shale"): allow 1 edit for short names, 2 for longer ones.
+  let best: { u: Usual; d: number } | null = null;
+  for (const u of usuals) {
+    const n = norm(u.name);
+    const allowed = n.length <= 6 ? 0 : n.length <= 12 ? 1 : 2;
+    const d = editDistance(t, n);
+    if (d <= allowed && (!best || d < best.d)) best = { u, d };
+  }
+  return best?.u ?? null;
+}
+
+function editDistance(a: string, b: string): number {
+  if (Math.abs(a.length - b.length) > 2) return 99;
+  const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let diag = prev[0];
+    prev[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = prev[j];
+      prev[j] = Math.min(prev[j] + 1, prev[j - 1] + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
+      diag = tmp;
+    }
+  }
+  return prev[b.length];
 }
 
 export function totalsOf(items: Item[]): Nutrients {
@@ -92,6 +117,8 @@ ${pantry.trim() || "(empty)"}
 Her saved usual meals (reuse these exact values when she references one, adjusting only what she changed, e.g. "2 scoops"):
 ${usualList}
 
+ALWAYS respond by calling the record_meal tool exactly once. Never reply with plain text.
+
 Nutrient values describe the portion consumed. Include micronutrients when you can reasonably estimate them; omit ones you cannot (do not use 0 for unknown). Keep the tone of questions light and friendly, lowercase is fine.`;
 }
 
@@ -112,12 +139,11 @@ export async function parseWithClaude(
     max_tokens: 2000,
     system: [{ type: "text", text: systemPrompt(pantry, usuals), cache_control: { type: "ephemeral" } }],
     tools: [TOOL],
-    tool_choice: { type: "tool", name: "record_meal" },
+    // Some newer models reject forced tool use, so let the model choose and require it in the prompt.
+    tool_choice: { type: "auto" },
     messages,
   });
-  const block = res.content.find((b) => b.type === "tool_use");
-  if (!block || block.type !== "tool_use") throw new Error("No structured result from Claude");
-  const input = block.input as Record<string, unknown>;
+  const input = extractResult(res.content);
   const question = typeof input.question === "string" ? input.question : "";
   if (input.action === "ask" && question && !followUp) {
     return { kind: "question", question, options: asArray(input.options).map(String) };
@@ -125,6 +151,21 @@ export async function parseWithClaude(
   const items = cleanItems(input.items);
   if (!items.length) throw new Error("Couldn't read that meal, try rephrasing?");
   return { kind: "result", items, totals: totalsOf(items), assumptions: asArray(input.assumptions).map(String), source: "claude" };
+}
+
+// Prefer the tool call; fall back to JSON written in a text reply.
+function extractResult(content: Anthropic.ContentBlock[]): Record<string, unknown> {
+  const tool = content.find((b) => b.type === "tool_use");
+  if (tool && tool.type === "tool_use") return tool.input as Record<string, unknown>;
+  const text = content.map((b) => (b.type === "text" ? b.text : "")).join("\n");
+  const match = text.match(/\{[\s\S]*\}/);
+  if (match) {
+    const parsed = safeJson(match[0]);
+    if (parsed && typeof parsed === "object") return parsed as Record<string, unknown>;
+  }
+  // A plain-text question is still useful: show it as a question with no preset options.
+  if (text.trim()) return { action: "ask", question: text.trim().slice(0, 300), options: [] };
+  throw new Error("No result from Claude, try again?");
 }
 
 // Models occasionally return nested values as JSON strings; accept both shapes.
