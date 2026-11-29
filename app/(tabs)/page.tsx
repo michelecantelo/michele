@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Headline, Sheet, Toast, api } from "@/components/ui";
+import { Headline, SectionTitle, Sheet, Toast, api } from "@/components/ui";
 import { NutrientBar } from "@/components/NutrientBar";
 import { COPY, greeting } from "@/lib/copy";
 import { today, weekOf, parseDay, prettyDay, addDays } from "@/lib/day";
@@ -112,22 +112,27 @@ export default function Today() {
 
       {data?.paused ? (
         <div className="mx-4 card p-6 text-center">
-          <p className="text-2xl font-bold">{COPY.paused.bold}</p>
+          <p className="font-serif font-normal text-3xl">{COPY.paused.bold}</p>
           <p className="text-ink/60 mt-1">food logging is off. turn it back on in settings.</p>
         </div>
       ) : (
         <>
           {/* Quick-log tiles */}
           <div className="grid grid-cols-2 gap-3 px-4 mb-4">
-            <Link href={isToday ? "/log" : `/log?day=${day}`} className="bg-tangerine rounded-[1.75rem] p-4 h-28 flex flex-col justify-between">
+            <Link href={isToday ? "/log" : `/log?day=${day}`} className="bg-food text-white rounded-[1.75rem] p-4 h-28 flex flex-col justify-between">
               <TileIcon d="M7 3v8m-3-8v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 2-3 4-3 7h3v11" />
-              <span className="font-bold text-lg">Food</span>
+              <span>
+                <span className="font-bold text-xl block">Food</span>
+                <span className="text-xs text-white/85">
+                  {data?.entries.length ?? 0} meal{data?.entries.length === 1 ? "" : "s"} logged
+                </span>
+              </span>
             </Link>
-            <button onClick={() => setSheet("drinks")} className="bg-sky rounded-[1.75rem] p-4 h-28 flex flex-col justify-between text-left">
+            <button onClick={() => setSheet("drinks")} className="bg-drinks text-white rounded-[1.75rem] p-4 h-28 flex flex-col justify-between text-left">
               <TileIcon d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3" />
               <span>
-                <span className="font-bold text-lg block">Drinks</span>
-                <span className="text-xs text-ink/75">
+                <span className="font-bold text-xl block">Drinks</span>
+                <span className="text-xs text-white/85">
                   {Math.round(data?.caffeine_mg ?? 0)} mg caffeine{data?.std_drinks ? ` · ${data.std_drinks} drinks` : ""}
                 </span>
               </span>
@@ -135,14 +140,14 @@ export default function Today() {
             <button onClick={() => setSheet("supplements")} className="bg-forest text-white rounded-[1.75rem] p-4 h-28 flex flex-col justify-between text-left">
               <TileIcon d="M10.5 4.5a4.95 4.95 0 0 1 7 7l-6 6a4.95 4.95 0 0 1-7-7zM8 9l7 7" />
               <span>
-                <span className="font-bold text-lg block">Supplements</span>
+                <span className="font-bold text-xl block">Supplements</span>
                 <span className="text-xs text-white/85">{data?.supplements.length ?? 0} taken</span>
               </span>
             </button>
             <button onClick={() => setSheet("water")} className="bg-blue text-white rounded-[1.75rem] p-4 h-28 flex flex-col justify-between text-left">
               <TileIcon d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z" />
               <span>
-                <span className="font-bold text-lg block">Water</span>
+                <span className="font-bold text-xl block">Water</span>
                 <span className="text-xs text-white/80">{data?.water_oz ?? 0} oz</span>
               </span>
             </button>
@@ -151,7 +156,7 @@ export default function Today() {
           {/* Nutrients */}
           <section className="mx-4 card p-5 space-y-4 mb-4">
             <div className="flex items-baseline justify-between">
-              <h2 className="text-lg font-bold">fuel</h2>
+              <SectionTitle star>fuel</SectionTitle>
               {overall !== null && !nothingLogged && <span className="text-sm text-ink/60">{Math.round(overall)}% in range</span>}
             </div>
             {proteinDone && <p className="text-sm font-semibold text-forest -mt-2">{COPY.proteinInRange}</p>}
@@ -206,7 +211,7 @@ export default function Today() {
             ].filter((x) => x.value !== null);
             return (
               <section className="mx-4 card p-5 mb-4">
-                <h2 className="text-lg font-bold">body stats</h2>
+                <h2 className="font-serif font-normal text-[1.6rem] leading-tight">body stats</h2>
                 <p className="text-xs text-ink/50 mb-3">{isToday ? "yesterday + last night" : "this day"}</p>
                 <div className="grid grid-cols-3 gap-3 text-center">
                   {stats.map((x) => (
@@ -222,7 +227,7 @@ export default function Today() {
 
           {/* Log for the day */}
           <section className="mx-4 card p-5">
-            <h2 className="text-lg font-bold mb-3">the log</h2>
+            <h2 className="font-serif font-normal text-[1.6rem] leading-tight mb-3">the log</h2>
             {nothingLogged && <p className="text-sm text-ink/50">{COPY.empty}</p>}
             <ul className="divide-y divide-mist">
               {data?.entries.map((e: DayData["entries"][number]) => (

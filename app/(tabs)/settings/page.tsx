@@ -103,7 +103,7 @@ export default function SettingsPage() {
       <Headline line={COPY.settings} />
 
       <section className="mx-4 card p-5">
-        <h2 className="text-lg font-bold mb-1">targets</h2>
+        <h2 className="font-serif font-normal text-[1.6rem] leading-tight mb-1">targets</h2>
         <p className="text-sm text-ink/50 mb-4">changes never apply to past days.</p>
         <div className="space-y-3">
           {TARGET_FIELDS.map((f) => {
@@ -152,12 +152,12 @@ export default function SettingsPage() {
       </section>
 
       <section className="mx-4 card p-5 space-y-3">
-        <h2 className="text-lg font-bold">display</h2>
+        <h2 className="font-serif font-normal text-[1.6rem] leading-tight">display</h2>
         <Toggle label="show calories" checked={settings.show_calories} onChange={(v) => saveSettings({ show_calories: v })} />
       </section>
 
       <section className="mx-4 card p-5">
-        <h2 className="text-lg font-bold mb-1">my pantry</h2>
+        <h2 className="font-serif font-normal text-[1.6rem] leading-tight mb-1">my pantry</h2>
         <p className="text-sm text-ink/50 mb-3">the food chat reads this every time. one item per line, most common first.</p>
         <textarea
           value={pantry}
@@ -172,7 +172,7 @@ export default function SettingsPage() {
       </section>
 
       <section className="mx-4 card p-5">
-        <h2 className="text-lg font-bold mb-3">usuals</h2>
+        <h2 className="font-serif font-normal text-[1.6rem] leading-tight mb-3">usuals</h2>
         {!usuals.length && <p className="text-sm text-ink/50">none yet</p>}
         <ul className="divide-y divide-mist">
           {usuals.map((u) => (
@@ -202,7 +202,7 @@ function PauseSection({ paused, settings, onSave }: { paused: boolean; settings:
   const [to, setTo] = useState(settings.pause_to ?? addDays(today(), 3));
   return (
     <section className="mx-4 card p-5">
-      <h2 className="text-lg font-bold mb-1">{COPY.paused.bold}</h2>
+      <h2 className="font-serif font-normal text-[1.6rem] leading-tight mb-1">{COPY.paused.bold}</h2>
       <p className="text-sm text-ink/50 mb-3">turns food logging off for a stretch. no prompts, no blank-day guilt.</p>
       {paused ? (
         <div className="flex items-center justify-between">
@@ -273,7 +273,7 @@ function Diagnostics() {
   const failing = checks?.filter((c) => !c.ok) ?? [];
   return (
     <section className="mx-4 card p-5">
-      <h2 className="text-lg font-bold mb-1">diagnostics</h2>
+      <h2 className="font-serif font-normal text-[1.6rem] leading-tight mb-1">diagnostics</h2>
       <p className="text-sm text-ink/50 mb-3">checks every connection and shows recent errors. screenshot this for Claude if something&apos;s off.</p>
       <button onClick={run} disabled={busy} className="bg-blue text-white rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-50">
         {busy ? "checking…" : "run checks"}

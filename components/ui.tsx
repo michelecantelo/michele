@@ -5,16 +5,48 @@ import { usePathname } from "next/navigation";
 import { ReactNode, useEffect } from "react";
 import type { Line } from "@/lib/copy";
 
+const STAR = "M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z";
+const HEART = "M12 20.5s-7-4.4-9.4-8.8A5 5 0 0 1 12 6.3a5 5 0 0 1 9.4 5.4c-2.4 4.4-9.4 8.8-9.4 8.8z";
+
+export function Star({ size = 16, color = "#FF7A1A", late = false, className = "" }: { size?: number; color?: string; late?: boolean; className?: string }) {
+  return (
+    <svg className={`${late ? "twinkle-late" : "twinkle"} ${className}`} viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+      <path d={STAR} fill={color} />
+    </svg>
+  );
+}
+
+export function Heart({ size = 16, color = "#E8402A", className = "" }: { size?: number; color?: string; className?: string }) {
+  return (
+    <svg className={`beat ${className}`} viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+      <path d={HEART} fill={color} />
+    </svg>
+  );
+}
+
 export function Headline({ line, kicker }: { line: Line; kicker?: string }) {
   return (
-    <div className="px-6 pt-6 pb-4">
-      {kicker && <p className="text-sm text-ink/50 mb-1">{kicker}</p>}
-      <h1 className="text-[2rem] leading-[1.1] font-light tracking-tight">
+    <div className="relative px-6 pt-6 pb-4 pr-16">
+      <Star size={26} className="absolute right-7 top-5" />
+      <Star size={14} color="#2E9BE6" late className="absolute right-[3.75rem] top-12" />
+      <Heart size={16} className="absolute right-5 top-[4.25rem]" />
+      {kicker && <p className="text-sm text-ink/55 mb-1.5">{kicker}</p>}
+      <h1 className="font-serif font-normal text-[2.4rem] leading-[1.05] tracking-tight">
         {line.plain}
-        <span className="font-bold">{line.bold}</span>
+        <span className="italic">{line.bold}</span>
         {line.after}
       </h1>
     </div>
+  );
+}
+
+/** Serif section title with an optional twinkle star. */
+export function SectionTitle({ children, star = false }: { children: ReactNode; star?: boolean }) {
+  return (
+    <h2 className="font-serif font-normal text-[1.6rem] leading-tight flex items-center gap-1.5">
+      {children}
+      {star && <Star size={16} />}
+    </h2>
   );
 }
 
@@ -27,7 +59,7 @@ const icon = (d: ReactNode) => (
 const TABS = [
   { href: "/", label: "Today", icon: icon(<><path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" /></>) },
   { href: "/log", label: "Log", icon: icon(<path d="M4 5h16v11H8l-4 4z" />) },
-  { href: "/activity", label: "Activity", icon: icon(<><circle cx="12" cy="12" r="8" /><path d="M12 8v4l3 2" /></>) },
+  { href: "/activity", label: "Activity", icon: icon(<path d="M12 12c2-2.96 0-7-1-8 0 3.04-1.77 4.74-3 6-1.23 1.26-2 3.24-2 5a6 6 0 1 0 12 0c0-1.53-1.06-3.94-2-5-1.79 3-2.79 3-4 2z" />) },
   { href: "/hobbies", label: "Hobbies", icon: icon(<><circle cx="8" cy="9" r="2" /><circle cx="16" cy="9" r="2" /><circle cx="8" cy="15" r="2" /><circle cx="16" cy="15" r="2" /></>) },
   { href: "/trends", label: "Trends", icon: icon(<path d="M4 18l5-6 4 3 7-9" />) },
   { href: "/settings", label: "Settings", icon: icon(<><circle cx="12" cy="12" r="3" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" /></>) },
@@ -74,7 +106,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-bold">{title}</h2>
+          <h2 className="font-serif font-normal text-[1.75rem] leading-tight">{title}</h2>
           <button onClick={onClose} className="w-9 h-9 rounded-full bg-white grid place-items-center" aria-label="Close">
             ✕
           </button>

@@ -1,5 +1,7 @@
 @import "tailwindcss";
-@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/dm-sans";
+@import "@fontsource/dm-serif-display/400.css";
+@import "@fontsource/dm-serif-display/400-italic.css";
 
 @theme {
   /* Neutral light-gray base (no yellow), vivid high-contrast accents */
@@ -19,7 +21,10 @@
   --color-forest-tint: #CDEBD9;
   --color-leaf-tint: #D3F2DC;
   --color-mist: #E4E6EA;
-  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-food: #C94F00;
+  --color-drinks: #1A7BC2;
+  --font-sans: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "DM Serif Display", Georgia, serif;
   --radius-card: 1.75rem;
 }
 
@@ -52,4 +57,22 @@ select {
 }
 .no-scrollbar {
   scrollbar-width: none;
+}
+
+/* Whimsy: gentle twinkle, heartbeat. Off when the phone asks for reduced motion. */
+@keyframes twinkle {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  50% { transform: scale(0.65) rotate(25deg); opacity: 0.55; }
+}
+@keyframes beat {
+  0%, 100% { transform: scale(1); }
+  15% { transform: scale(1.25); }
+  30% { transform: scale(1); }
+  45% { transform: scale(1.15); }
+}
+.twinkle { animation: twinkle 2.6s ease-in-out infinite; transform-origin: center; }
+.twinkle-late { animation: twinkle 2.6s ease-in-out 0.9s infinite; transform-origin: center; }
+.beat { animation: beat 1.8s ease-in-out infinite; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) {
+  .twinkle, .twinkle-late, .beat { animation: none; }
 }
