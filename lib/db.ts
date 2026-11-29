@@ -21,3 +21,17 @@ export function bad(message: string, status = 400) {
 export function isDate(s: unknown): s is string {
   return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 }
+
+// Wrap a route handler so unexpected errors come back as {error: "<real message>"} instead of a blank 500.
+export function safe<A extends unknown[]>(fn: (...args: A) => Promise<Response>) {
+  return async (...args: A): Promise<Response> => {
+    try {
+      return await fn(...args);
+    } catch (e) {
+      const err = e as { message?: string; code?: string; details?: string; hint?: string };
+      const msg = [err?.message, err?.details, err?.hint].filter(Boolean).join(" · ") || String(e);
+      console.error("route error:", e);
+      return Response.json({ error: `server error: ${msg}` }, { status: 500 });
+    }
+  };
+}

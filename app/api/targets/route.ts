@@ -1,15 +1,15 @@
-import { db, bad, isDate } from "@/lib/db";
+import { db, bad, isDate, safe } from "@/lib/db";
 import { NUTRIENT_KEYS, Targets } from "@/lib/nutrients";
 
-export async function GET() {
+export const GET = safe(async function GET() {
   const { data, error } = await db().from("targets").select("*").order("effective_from", { ascending: false });
   if (error) return bad(error.message, 500);
   return Response.json(data);
-}
+});
 
 // Body: {values, effective_from}. effective_from must be today or tomorrow (client's local date);
 // past days always keep the targets that were active then.
-export async function POST(request: Request) {
+export const POST = safe(async function POST(request: Request) {
   const b = await request.json().catch(() => null);
   if (!b || !isDate(b.effective_from) || !isDate(b.today)) return bad("missing dates");
   const tomorrow = new Date(b.today + "T12:00:00Z");
@@ -32,4 +32,4 @@ export async function POST(request: Request) {
     .upsert({ effective_from: b.effective_from, values, day_type_addons: b.day_type_addons ?? {} }, { onConflict: "effective_from" });
   if (error) return bad(error.message, 500);
   return Response.json({ ok: true });
-}
+});

@@ -105,6 +105,6 @@ export async function api<T = unknown>(url: string, init?: RequestInit & { json?
     throw new Error("not signed in");
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((data as { error?: string }).error ?? "something went wrong");
+  if (!res.ok) throw new Error((data as { error?: string }).error ?? `something went wrong (error ${res.status})`);
   return data as T;
 }

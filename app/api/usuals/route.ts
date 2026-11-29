@@ -1,16 +1,16 @@
 import { NextRequest } from "next/server";
-import { db, bad } from "@/lib/db";
+import { db, bad, safe } from "@/lib/db";
 import { getSettings } from "@/lib/data";
 import { Item, totalsOf } from "@/lib/parse";
 
-export async function GET() {
+export const GET = safe(async function GET() {
   const { data, error } = await db().from("usuals").select("*").order("times_logged", { ascending: false });
   if (error) return bad(error.message, 500);
   return Response.json(data);
-}
+});
 
 // Body: {name, items} to save a usual, or {dismissSignature} to never suggest that meal again.
-export async function POST(request: Request) {
+export const POST = safe(async function POST(request: Request) {
   const b = await request.json().catch(() => null);
   if (b?.dismissSignature) {
     const s = await getSettings();
@@ -28,20 +28,20 @@ export async function POST(request: Request) {
     .single();
   if (error) return bad(error.code === "23505" ? "you already have a usual with that name" : error.message, 400);
   return Response.json(data);
-}
+});
 
-export async function PATCH(request: Request) {
+export const PATCH = safe(async function PATCH(request: Request) {
   const b = await request.json().catch(() => null);
   if (!b?.id || !b?.name) return bad("missing id or name");
   const { error } = await db().from("usuals").update({ name: String(b.name).trim() }).eq("id", b.id);
   if (error) return bad(error.message, 400);
   return Response.json({ ok: true });
-}
+});
 
-export async function DELETE(request: NextRequest) {
+export const DELETE = safe(async function DELETE(request: NextRequest) {
   const id = request.nextUrl.searchParams.get("id");
   if (!id) return bad("missing id");
   const { error } = await db().from("usuals").delete().eq("id", id);
   if (error) return bad(error.message, 500);
   return Response.json({ ok: true });
-}
+});

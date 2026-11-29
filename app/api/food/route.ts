@@ -1,11 +1,11 @@
 import { NextRequest } from "next/server";
-import { db, bad, isDate } from "@/lib/db";
+import { db, bad, isDate, safe } from "@/lib/db";
 import { getSettings, signatureOf } from "@/lib/data";
 import { Item, totalsOf } from "@/lib/parse";
 
 const SUGGEST_AFTER = 3;
 
-export async function POST(request: Request) {
+export const POST = safe(async function POST(request: Request) {
   const b = await request.json().catch(() => null);
   if (!b || !isDate(b.day) || !Array.isArray(b.items) || !b.items.length) return bad("missing day or items");
   const items = b.items as Item[];
@@ -45,12 +45,12 @@ export async function POST(request: Request) {
       ? { signature, name: items.map((i) => i.name).join(" + ").slice(0, 60) }
       : null;
   return Response.json({ entry, suggestUsual: suggest });
-}
+});
 
-export async function DELETE(request: NextRequest) {
+export const DELETE = safe(async function DELETE(request: NextRequest) {
   const id = request.nextUrl.searchParams.get("id");
   if (!id) return bad("missing id");
   const { error } = await db().from("food_entries").delete().eq("id", id);
   if (error) return bad(error.message, 500);
   return Response.json({ ok: true });
-}
+});

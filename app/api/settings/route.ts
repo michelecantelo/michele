@@ -1,11 +1,11 @@
-import { db, bad, isDate } from "@/lib/db";
+import { db, bad, isDate, safe } from "@/lib/db";
 import { getSettings } from "@/lib/data";
 
-export async function GET() {
+export const GET = safe(async function GET() {
   return Response.json(await getSettings());
-}
+});
 
-export async function POST(request: Request) {
+export const POST = safe(async function POST(request: Request) {
   const b = await request.json().catch(() => null);
   if (!b) return bad("missing body");
   const patch: Record<string, unknown> = {};
@@ -17,4 +17,4 @@ export async function POST(request: Request) {
   const { error } = await db().from("settings").update(patch).eq("id", 1);
   if (error) return bad(error.message, 500);
   return Response.json(await getSettings());
-}
+});

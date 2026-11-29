@@ -1,10 +1,10 @@
-import { db, bad } from "@/lib/db";
+import { db, bad, safe } from "@/lib/db";
 import { getSettings } from "@/lib/data";
 import { matchUsual, parseWithClaude, Usual } from "@/lib/parse";
 
 export const maxDuration = 60;
 
-export async function POST(request: Request) {
+export const POST = safe(async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const text = typeof body?.text === "string" ? body.text.trim() : "";
   if (!text) return bad("tell me what you ate first");
@@ -33,4 +33,4 @@ export async function POST(request: Request) {
   } catch (e) {
     return bad(e instanceof Error ? e.message : "something went wrong", 502);
   }
-}
+});

@@ -1,4 +1,4 @@
-import { db, bad, isDate } from "@/lib/db";
+import { db, bad, isDate, safe } from "@/lib/db";
 
 // Receives daily Apple Health numbers from Michele's iPhone Shortcut.
 // Auth: header "Authorization: Bearer <HEALTH_TOKEN>" (the Shortcut can't use the app's login cookie).
@@ -13,7 +13,7 @@ function num(v: unknown): number | null {
   return isFinite(n) ? n : null;
 }
 
-export async function POST(request: Request) {
+export const POST = safe(async function POST(request: Request) {
   const token = process.env.HEALTH_TOKEN;
   if (!token) return bad("HEALTH_TOKEN is not set", 500);
   if (request.headers.get("authorization") !== `Bearer ${token}`) return bad("unauthorized", 401);
@@ -34,4 +34,4 @@ export async function POST(request: Request) {
   const { error } = await db().from("daily_health").upsert(rows, { onConflict: "day" });
   if (error) return bad(error.message, 500);
   return Response.json({ ok: true, saved: rows.map((r) => r.day) });
-}
+});
