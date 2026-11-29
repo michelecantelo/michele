@@ -158,7 +158,7 @@ export default function ActivityPage() {
         </div>
 
         <div className="flex flex-wrap gap-x-4 gap-y-2 mt-5 text-xs text-ink/60">
-          {KINDS.filter((k) => k.key !== "other").map((k) => (
+          {KINDS.map((k) => (
             <span key={k.key} className="flex items-center gap-1.5">
               <ActivityIcon kind={k.key} size={14} />
               {k.label}
