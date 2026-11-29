@@ -33,7 +33,7 @@ export function kindOf(sportType: string, name: string, manual?: string | null):
   if (t.includes("run")) return "run";
   if (t.includes("ride") || t === "velomobile" || t === "handcycle") return "bike";
   if (t.includes("swim")) return "swim";
-  if (t === "yoga") return /\bhot\b/i.test(name) ? "hot_yoga" : "yoga";
+  if (t === "yoga") return /\bhot\b|heatwise/i.test(name) ? "hot_yoga" : "yoga"; // "hot" or Heatwise studio classes
   if (["weighttraining", "workout", "crossfit", "highintensityintervaltraining", "pilates"].includes(t)) return "strength";
   return "other";
 }
