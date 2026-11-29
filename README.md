@@ -14,9 +14,9 @@ Next.js on Vercel, Supabase Postgres, Claude API for food parsing.
    - `APP_SECRET` (32+ random characters)
    Then redeploy.
 3. **Backups**: in GitHub > this repo > Settings > Secrets and variables > Actions, add
-   `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Every Sunday a full export is saved to the
-   `backups` branch (each week is its own commit, so history is kept). Run it any time from the
-   Actions tab ("Weekly backup" > Run workflow).
+   `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Every Sunday and Wednesday a full export is saved to the
+   `backups` branch (each backup is its own commit, so history is kept). Run it any time from the
+   Actions tab ("Backup" > Run workflow).
 4. **iPhone**: open the Vercel URL in Safari, tap Share > Add to Home Screen.
 
 ## Build phases
