@@ -1,7 +1,13 @@
 "use client";
 
+import { useEffect } from "react";
+import { reportError } from "@/components/ui";
+
 // Shown if a screen crashes. Displays the real error so it can be screenshotted and fixed.
 export default function TabError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => {
+    reportError("screen crash", error.message || String(error), error.stack);
+  }, [error]);
   return (
     <main className="px-6 pt-10">
       <h1 className="text-[2rem] leading-[1.1] font-light mb-4">

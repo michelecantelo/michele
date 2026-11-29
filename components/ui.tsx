@@ -105,6 +105,43 @@ export async function api<T = unknown>(url: string, init?: RequestInit & { json?
     throw new Error("not signed in");
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((data as { error?: string }).error ?? `something went wrong (error ${res.status})`);
+  if (!res.ok) {
+    const message = (data as { error?: string }).error ?? `something went wrong (error ${res.status})`;
+    // Server failures are already logged server-side; report the rest from here.
+    if (res.status < 500) reportError(`${init?.method ?? "GET"} ${url}`, message);
+    throw new Error(message);
+  }
   return data as T;
+}
+
+// Sends a browser-side error to the server log. Never throws.
+export function reportError(where: string, message: string, detail?: string) {
+  try {
+    fetch("/api/log", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ where: `${where} @ ${location.pathname}`, message, detail }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    /* ignore */
+  }
+}
+
+// Catches any uncaught error or rejected promise anywhere in the app and reports it.
+export function ErrorReporter() {
+  useEffect(() => {
+    const onError = (e: ErrorEvent) => reportError("uncaught", e.message, e.error?.stack);
+    const onRejection = (e: PromiseRejectionEvent) => {
+      const r = e.reason as { message?: string; stack?: string } | undefined;
+      reportError("unhandled promise", r?.message ?? String(e.reason), r?.stack);
+    };
+    window.addEventListener("error", onError);
+    window.addEventListener("unhandledrejection", onRejection);
+    return () => {
+      window.removeEventListener("error", onError);
+      window.removeEventListener("unhandledrejection", onRejection);
+    };
+  }, []);
+  return null;
 }

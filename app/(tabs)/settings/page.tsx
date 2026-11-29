@@ -26,6 +26,7 @@ export default function SettingsPage() {
   const [usuals, setUsuals] = useState<Usual[]>([]);
   const [pantry, setPantry] = useState("");
   const [toast, setToast] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState("");
 
   const flash = (t: string) => {
     setToast(t);
@@ -45,12 +46,14 @@ export default function SettingsPage() {
   }
 
   useEffect(() => {
-    api<Settings>("/api/settings").then((s) => {
-      setSettings(s);
-      setPantry(s.pantry);
-    });
-    api<Usual[]>("/api/usuals").then(setUsuals);
-    loadTargets();
+    api<Settings>("/api/settings")
+      .then((s) => {
+        setSettings(s);
+        setPantry(s.pantry);
+      })
+      .catch((e) => setLoadError(e instanceof Error ? e.message : String(e)));
+    api<Usual[]>("/api/usuals").then(setUsuals).catch(() => {});
+    loadTargets().catch(() => {});
   }, []);
 
   async function saveSettings(patch: Partial<Settings>) {
@@ -84,7 +87,15 @@ export default function SettingsPage() {
     setUsuals((l) => l.filter((x) => x.id !== u.id));
   }
 
-  if (!settings) return <Headline line={COPY.settings} />;
+  // If settings can't load (e.g. database trouble), still show diagnostics so the problem can be found.
+  if (!settings)
+    return (
+      <main className="space-y-4">
+        <Headline line={COPY.settings} />
+        {loadError && <p className="mx-6 text-sm text-ink/60">couldn&apos;t load settings: {loadError}</p>}
+        <Diagnostics />
+      </main>
+    );
   const paused = !!(settings.pause_from && settings.pause_to);
 
   return (
@@ -178,6 +189,8 @@ export default function SettingsPage() {
 
       <PauseSection paused={paused} settings={settings} onSave={saveSettings} />
 
+      <Diagnostics />
+
       <p className="px-6 pb-4 text-xs text-ink/40">michele app · phase 1</p>
       <Toast text={toast} />
     </main>
@@ -227,5 +240,79 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
         <span className={`block w-5 h-5 rounded-full bg-white transition ${checked ? "translate-x-5" : ""}`} />
       </button>
     </label>
+  );
+}
+
+type Check = { name: string; ok: boolean; detail: string };
+type ErrRow = { id: number; at: string; source: string; where_: string | null; message: string; detail: string | null };
+
+function Diagnostics() {
+  const [checks, setChecks] = useState<Check[] | null>(null);
+  const [errors, setErrors] = useState<ErrRow[]>([]);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState<number | null>(null);
+
+  async function run() {
+    setBusy(true);
+    try {
+      const [d, l] = await Promise.all([
+        api<{ checks: Check[] }>("/api/diag"),
+        api<{ rows: ErrRow[]; note?: string }>("/api/log"),
+      ]);
+      setChecks(d.checks);
+      setErrors(l.rows);
+      setNote(l.note ?? "");
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const failing = checks?.filter((c) => !c.ok) ?? [];
+  return (
+    <section className="mx-4 card p-5">
+      <h2 className="text-lg font-bold mb-1">diagnostics</h2>
+      <p className="text-sm text-ink/50 mb-3">checks every connection and shows recent errors. screenshot this for Claude if something&apos;s off.</p>
+      <button onClick={run} disabled={busy} className="bg-blue text-white rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-50">
+        {busy ? "checking…" : "run checks"}
+      </button>
+      {checks && (
+        <>
+          <p className="mt-4 text-sm font-semibold">{failing.length ? `${failing.length} problem${failing.length > 1 ? "s" : ""} found` : "all good ✓"}</p>
+          <ul className="mt-2 space-y-1.5 text-sm">
+            {checks.map((c) => (
+              <li key={c.name} className="flex gap-2">
+                <span className={c.ok ? "text-forest" : "text-tangerine"}>{c.ok ? "✓" : "✗"}</span>
+                <span>
+                  <span className="font-medium">{c.name}</span> <span className="text-ink/50 break-words">{c.detail}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {note && <p className="mt-3 text-xs text-ink/50">{note}</p>}
+      {checks && (
+        <div className="mt-5">
+          <p className="text-sm font-semibold mb-2">recent errors</p>
+          {!errors.length && <p className="text-sm text-ink/50">none logged</p>}
+          <ul className="space-y-2">
+            {errors.map((e) => (
+              <li key={e.id} className="bg-cream rounded-2xl p-3 text-xs">
+                <button className="text-left w-full" onClick={() => setOpen(open === e.id ? null : e.id)}>
+                  <p className="text-ink/50">
+                    {new Date(e.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · {e.source} · {e.where_}
+                  </p>
+                  <p className="font-medium break-words mt-0.5">{e.message}</p>
+                </button>
+                {open === e.id && e.detail && <pre className="mt-2 whitespace-pre-wrap break-words text-[10px] text-ink/60">{e.detail}</pre>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
   );
 }
