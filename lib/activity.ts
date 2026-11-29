@@ -13,7 +13,7 @@ export const KINDS: { key: Kind; label: string }[] = [
   { key: "other", label: "Other" },
 ];
 
-// Calendar colors per kind: walk = orange, strength = light blue, yoga = pink, the rest = signature blue.
+// Calendar colors per kind: walk orange, strength light blue, yoga pink, bike green, swim silver, other purple, run signature blue.
 // Icons are navy on the light colors so they stay easy to see.
 export const KIND_STYLE: Record<Kind, { bg: string; fg: string }> = {
   walk: { bg: "#FF7A1A", fg: "#172356" },
@@ -21,9 +21,10 @@ export const KIND_STYLE: Record<Kind, { bg: string; fg: string }> = {
   yoga: { bg: "#F28AB2", fg: "#172356" },
   hot_yoga: { bg: "#F28AB2", fg: "#172356" },
   run: { bg: "#1A4395", fg: "#FFFFFF" },
-  bike: { bg: "#1A4395", fg: "#FFFFFF" },
-  swim: { bg: "#1A4395", fg: "#FFFFFF" },
-  other: { bg: "#1A4395", fg: "#FFFFFF" },
+  bike: { bg: "#0E8A45", fg: "#FFFFFF" },
+  // metallic silver, because learning to swim is special
+  swim: { bg: "linear-gradient(135deg, #F6F8FA 0%, #C3C9D2 30%, #EEF1F5 50%, #A9B1BC 75%, #E3E7EC 100%)", fg: "#172356" },
+  other: { bg: "#7C4DDB", fg: "#FFFFFF" },
 };
 
 export function kindOf(sportType: string, name: string, manual?: string | null): Kind {
