@@ -6,7 +6,7 @@ import { Headline, SectionTitle, Sheet, Toast, api } from "@/components/ui";
 import { NutrientBar } from "@/components/NutrientBar";
 import { COPY, greeting } from "@/lib/copy";
 import { today, weekOf, parseDay, prettyDay, addDays } from "@/lib/day";
-import { NUTRIENTS, overallCloseness, round, closeness } from "@/lib/nutrients";
+import { NUTRIENTS, NutrientKey, Nutrients, overallCloseness, round, closeness } from "@/lib/nutrients";
 import { DAY_TYPES } from "@/lib/activity";
 import type { DayData } from "@/lib/data";
 
@@ -37,6 +37,7 @@ export default function Today() {
   const [showMicros, setShowMicros] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [customOz, setCustomOz] = useState("");
+  const [nutrient, setNutrient] = useState<NutrientKey | null>(null);
 
   const load = useCallback(async (d: string) => {
     try {
@@ -174,25 +175,26 @@ export default function Today() {
                 added to today&apos;s targets
               </p>
             )}
-            {showCal && <NutrientBar label="Calories" unit="kcal" value={totals.calories ?? 0} target={t.calories} />}
-            <NutrientBar label="Protein" unit="g" value={totals.protein_g ?? 0} target={t.protein_g} />
-            <NutrientBar label="Carbs" unit="g" value={totals.carbs_g ?? 0} target={t.carbs_g} />
-            <NutrientBar label="Fat" unit="g" value={totals.fat_g ?? 0} target={t.fat_g} />
-            <NutrientBar label="Saturated fat" unit="g" value={totals.sat_fat_g ?? 0} target={t.sat_fat_g} />
-            <NutrientBar label="Fiber" unit="g" value={totals.fiber_g ?? 0} target={t.fiber_g} />
+            {showCal && <button className="block w-full text-left" onClick={() => setNutrient("calories")}><NutrientBar label="Calories" unit="kcal" value={totals.calories ?? 0} target={t.calories} /></button>}
+            <button className="block w-full text-left" onClick={() => setNutrient("protein_g")}><NutrientBar label="Protein" unit="g" value={totals.protein_g ?? 0} target={t.protein_g} /></button>
+            <button className="block w-full text-left" onClick={() => setNutrient("carbs_g")}><NutrientBar label="Carbs" unit="g" value={totals.carbs_g ?? 0} target={t.carbs_g} /></button>
+            <button className="block w-full text-left" onClick={() => setNutrient("fat_g")}><NutrientBar label="Fat" unit="g" value={totals.fat_g ?? 0} target={t.fat_g} /></button>
+            <button className="block w-full text-left" onClick={() => setNutrient("sat_fat_g")}><NutrientBar label="Saturated fat" unit="g" value={totals.sat_fat_g ?? 0} target={t.sat_fat_g} /></button>
+            <button className="block w-full text-left" onClick={() => setNutrient("fiber_g")}><NutrientBar label="Fiber" unit="g" value={totals.fiber_g ?? 0} target={t.fiber_g} /></button>
+            <p className="text-[11px] text-ink/40 -mb-2">tap any nutrient to see what added to it</p>
             <button onClick={() => setShowMicros(!showMicros)} className="text-sm font-semibold text-blue">
               {showMicros ? "hide" : "show"} heart health + micros
             </button>
             {showMicros && (
               <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                 {NUTRIENTS.filter((n) => n.group !== "macro" && n.key !== "sat_fat_g").map((n) => (
-                  <div key={n.key} className="flex justify-between border-b border-mist py-1">
+                  <button key={n.key} onClick={() => setNutrient(n.key)} className="flex justify-between border-b border-mist py-1 text-left">
                     <span className="text-ink/60">{n.label}</span>
                     <span className="font-medium">
                       {round(totals[n.key], n.unit)} {n.unit}
                       {n.key === "niacin_mg" && (totals.niacin_mg ?? 0) > 35 && <span className="text-ink/40"> (UL 35)</span>}
                     </span>
-                  </div>
+                  </button>
                 ))}
                 {(data?.thc_mg ?? 0) > 0 && (
                   <div className="flex justify-between border-b border-mist py-1">
@@ -327,6 +329,10 @@ export default function Today() {
         </form>
       </Sheet>
 
+      <Sheet open={!!nutrient} onClose={() => setNutrient(null)} title={(NUTRIENTS.find((n) => n.key === nutrient)?.label ?? "").toLowerCase()}>
+        {nutrient && data && <Contributors k={nutrient} data={data} />}
+      </Sheet>
+
       <Toast text={toast} />
     </main>
   );
@@ -337,5 +343,52 @@ function TileIcon({ d }: { d: string }) {
     <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={d} />
     </svg>
+  );
+}
+
+// Every food item and quick log that added to one nutrient today, biggest first.
+function Contributors({ k, data }: { k: NutrientKey; data: DayData }) {
+  const n = NUTRIENTS.find((x) => x.key === k)!;
+  const rows: { name: string; detail: string; amount: number }[] = [];
+  for (const e of data.entries as { logged_at: string; items: { name: string; portion: string; nutrients: Nutrients }[] }[]) {
+    const time = new Date(e.logged_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    for (const it of e.items) {
+      const v = it.nutrients?.[k];
+      if (typeof v === "number" && v > 0) rows.push({ name: it.name, detail: [it.portion, time].filter(Boolean).join(" · "), amount: v });
+    }
+  }
+  for (const q of data.quick as { label: string; category: string; logged_at: string; nutrients: Nutrients }[]) {
+    const v = q.nutrients?.[k];
+    if (typeof v === "number" && v > 0)
+      rows.push({ name: q.label, detail: `${q.category} · ${new Date(q.logged_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`, amount: v });
+  }
+  rows.sort((a, b) => b.amount - a.amount);
+  const total = rows.reduce((a, r) => a + r.amount, 0);
+  if (!rows.length) return <p className="text-sm text-ink/50">nothing logged with {n.label.toLowerCase()} yet today.</p>;
+  return (
+    <div>
+      <p className="text-sm text-ink/60 mb-3">
+        total <b className="text-ink">{round(total, n.unit)} {n.unit}</b> from {rows.length} item{rows.length === 1 ? "" : "s"}
+      </p>
+      <ul className="space-y-2">
+        {rows.map((r, i) => (
+          <li key={i} className="bg-white rounded-2xl px-4 py-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="font-semibold leading-tight">{r.name}</span>
+              <span className="font-semibold shrink-0">
+                {round(r.amount, n.unit)} {n.unit}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-3 mt-1.5">
+              <span className="text-xs text-ink/50 truncate">{r.detail}</span>
+              <span className="text-xs text-ink/50 shrink-0">{Math.round((r.amount / total) * 100)}%</span>
+            </div>
+            <div className="h-1.5 bg-mist rounded-full mt-2 overflow-hidden">
+              <div className="h-full bg-blue rounded-full" style={{ width: `${(r.amount / total) * 100}%` }} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
