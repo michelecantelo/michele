@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Headline, SectionTitle, api } from "@/components/ui";
+import { MacroDonut } from "@/components/MacroDonut";
 import { COPY } from "@/lib/copy";
 import { today, addDays, parseDay, toDay, weekOf } from "@/lib/day";
 import { closeness, CLOSENESS_KEYS, NutrientKey, Nutrients, NUTRIENTS, overallCloseness, round, Target, Targets } from "@/lib/nutrients";
@@ -161,6 +162,18 @@ export default function TrendsPage() {
           ))}
         </div>
         {compare && <p className="text-[11px] text-ink/40 mt-2">top: {A.label} · small: {B.label}</p>}
+      </section>
+
+      {/* Macro split (average over logged days in the period) */}
+      <section className="mx-4 card p-5">
+        <SectionTitle>macro split</SectionTitle>
+        <p className="text-xs text-ink/50 mb-4">{mode === "day" ? "share of the day's calories" : "average share of calories on logged days"}</p>
+        <MacroDonut
+          totals={{ protein_g: sA.intake.protein_g ?? 0, carbs_g: sA.intake.carbs_g ?? 0, fat_g: sA.intake.fat_g ?? 0 }}
+          targets={[...daysA].reverse().find((d) => d.day <= today() && Object.keys(d.targets).length)?.targets}
+          compare={compare ? { protein_g: sB.intake.protein_g ?? 0, carbs_g: sB.intake.carbs_g ?? 0, fat_g: sB.intake.fat_g ?? 0 } : undefined}
+          compareLabel={B.label}
+        />
       </section>
 
       {/* Month heatmap */}

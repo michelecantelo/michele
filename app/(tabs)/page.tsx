@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Headline, SectionTitle, Sheet, Toast, api } from "@/components/ui";
 import { NutrientBar } from "@/components/NutrientBar";
+import { MacroDonut } from "@/components/MacroDonut";
 import { COPY, greeting } from "@/lib/copy";
 import { today, weekOf, parseDay, prettyDay, addDays } from "@/lib/day";
 import { NUTRIENTS, NutrientKey, Nutrients, REFERENCE, overallCloseness, round, closeness } from "@/lib/nutrients";
@@ -181,6 +182,9 @@ export default function Today() {
             <button className="block w-full text-left" onClick={() => setNutrient("fat_g")}><NutrientBar label="Fat" unit="g" value={totals.fat_g ?? 0} target={t.fat_g} /></button>
             <button className="block w-full text-left" onClick={() => setNutrient("sat_fat_g")}><NutrientBar label="Saturated fat" unit="g" value={totals.sat_fat_g ?? 0} target={t.sat_fat_g} /></button>
             <button className="block w-full text-left" onClick={() => setNutrient("fiber_g")}><NutrientBar label="Fiber" unit="g" value={totals.fiber_g ?? 0} target={t.fiber_g} /></button>
+            <div className="pt-4 border-t border-mist">
+              <MacroDonut totals={totals} targets={data?.targets?.base} />
+            </div>
             <p className="text-[11px] text-ink/40 -mb-2">tap any nutrient to see what added to it</p>
             <button onClick={() => setShowMicros(!showMicros)} className="text-sm font-semibold text-blue">
               {showMicros ? "hide" : "show"} heart health + micros
