@@ -2,7 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { addNutrients, NUTRIENTS, Nutrients } from "@/lib/nutrients";
 
-export type Item = { name: string; portion: string; nutrients: Nutrients };
+export type Item = { name: string; portion: string; nutrients: Nutrients; fluid_oz?: number };
 export type Usual = { id: string; name: string; items: Item[]; totals: Nutrients };
 
 export type ParseResult =
@@ -73,6 +73,10 @@ const TOOL: Anthropic.Tool = {
           properties: {
             name: { type: "string", description: "Specific name incl. brand/version if known, e.g. 'Oatly oat milk latte'" },
             portion: { type: "string", description: "Portion consumed, e.g. '12 oz', '1 slice (40 g)'" },
+            fluid_oz: {
+              type: "number",
+              description: "Fluid ounces of non-alcoholic drink in this item (water, sparkling water, coffee, tea, milk, juice, smoothies, shakes made with water or milk). 0 for solid food, soup and alcohol.",
+            },
             nutrients: {
               type: "object",
               properties: nutrientProps,
@@ -123,6 +127,8 @@ Photos: she may send a photo of a meal or of a nutrition label, sometimes with a
 - If the photo is too blurry or unclear to identify the food at all, ask one short question.
 
 ALWAYS respond by calling the record_meal tool exactly once. Never reply with plain text.
+
+For drinks, set fluid_oz to the liquid volume so it counts toward her water (never for alcohol).
 
 Nutrient values describe the portion consumed. Include micronutrients when you can reasonably estimate them; omit ones you cannot (do not use 0 for unknown). Keep the tone of questions light and friendly, lowercase is fine.`;
 }
@@ -205,7 +211,8 @@ function cleanItems(v: unknown): Item[] {
         const val = Number(n?.[key]);
         if (n && n[key] !== undefined && n[key] !== null && isFinite(val)) nutrients[key] = val;
       }
-      return { name: i.name, portion: typeof i.portion === "string" ? i.portion : "", nutrients };
+      const fluid = Number(i.fluid_oz);
+      return { name: i.name, portion: typeof i.portion === "string" ? i.portion : "", nutrients, ...(fluid > 0 && isFinite(fluid) && { fluid_oz: fluid }) };
     })
     .filter((i): i is Item => i !== null);
 }

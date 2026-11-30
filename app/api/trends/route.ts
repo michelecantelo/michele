@@ -13,12 +13,14 @@ export const GET = safe(async function GET(request: NextRequest) {
   if (span > 400) return bad("range too long (max about 13 months)");
 
   const [food, quick, targets, acts] = await Promise.all([
-    db().from("food_entries").select("day, totals").gte("day", from).lte("day", to),
+    db().from("food_entries").select("day, totals, items").gte("day", from).lte("day", to),
     db().from("quick_logs").select("day, category, nutrients, caffeine_mg, std_drinks, thc_mg, water_oz").gte("day", from).lte("day", to),
     db().from("targets").select("effective_from, values, day_type_addons").lte("effective_from", to).order("effective_from"),
     db().from("activities").select("day, type, name, manual_type, duration_s, distance_m, strava_id").gte("day", from).lte("day", to),
   ]);
   for (const r of [food, quick, targets, acts]) if (r.error) return bad(r.error.message, 500);
+  const { data: st } = await db().from("settings").select("water_counts_drinks").eq("id", 1).maybeSingle();
+  const countDrinks = st?.water_counts_drinks ?? true;
 
   type Row = {
     day: string;
@@ -42,6 +44,7 @@ export const GET = safe(async function GET(request: NextRequest) {
     if (!r) continue;
     r.logged = true;
     r.totals = addNutrients(r.totals, f.totals);
+    if (countDrinks) for (const it of (f.items ?? []) as { fluid_oz?: number }[]) r.water_oz += Number(it.fluid_oz) || 0;
   }
   for (const q of quick.data!) {
     const r = rows.get(q.day);
@@ -50,7 +53,7 @@ export const GET = safe(async function GET(request: NextRequest) {
     r.caffeine_mg += Number(q.caffeine_mg);
     r.std_drinks += Number(q.std_drinks);
     r.thc_mg += Number(q.thc_mg);
-    r.water_oz += Number(q.water_oz);
+    if (q.category === "water" || (countDrinks && q.category !== "alcohol")) r.water_oz += Number(q.water_oz);
     if (q.category === "supplement") r.supplements += 1;
   }
   const versions = targets.data! as { effective_from: string; values: Targets; day_type_addons: Addons }[];

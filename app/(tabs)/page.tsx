@@ -343,9 +343,42 @@ export default function Today() {
           }}
           className="flex gap-2"
         >
-          <input value={customOz} onChange={(e) => setCustomOz(e.target.value)} inputMode="decimal" placeholder="custom oz" className="flex-1 bg-white rounded-full px-4 py-2.5" />
+          <input value={customOz} onChange={(e) => setCustomOz(e.target.value)} inputMode="decimal" placeholder="custom oz" className="flex-1 min-w-0 bg-white rounded-full px-4 py-2.5" />
           <button className="bg-blue text-white rounded-full px-5 font-semibold">add</button>
         </form>
+
+        {data && (
+          <div className="mt-6">
+            <p className="font-semibold">
+              {data.water_oz} oz {isToday ? "today" : "this day"}
+            </p>
+            {(data.water_breakdown.drinks > 0 || data.water_breakdown.food > 0) && (
+              <p className="text-xs text-ink/55 mt-0.5">
+                {data.water_breakdown.plain} oz water
+                {data.water_breakdown.drinks > 0 && ` + ${data.water_breakdown.drinks} oz coffee & tea`}
+                {data.water_breakdown.food > 0 && ` + ${data.water_breakdown.food} oz drinks from your food log`}
+              </p>
+            )}
+            <ul className="mt-3 space-y-2">
+              {data.quick
+                .filter((q: DayData["quick"][number]) => Number(q.water_oz) > 0 && q.category !== "alcohol")
+                .map((q: DayData["quick"][number]) => (
+                  <li key={q.id} className="bg-white rounded-2xl px-4 py-3 flex items-center justify-between">
+                    <span>
+                      <span className="font-medium">{q.category === "water" ? `Water · ${Number(q.water_oz)} oz` : `${q.label} · ${Number(q.water_oz)} oz`}</span>
+                      <span className="block text-xs text-ink/50">
+                        {new Date(q.logged_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+                      </span>
+                    </span>
+                    <button onClick={() => removeQuick(q.id)} className="text-ink/45 text-sm px-2 py-1" aria-label={`Remove ${q.label}`}>
+                      remove
+                    </button>
+                  </li>
+                ))}
+            </ul>
+            {data.water_breakdown.food > 0 && <p className="text-[11px] text-ink/40 mt-2">drinks from your food log can be removed from &quot;the log&quot; on Today.</p>}
+          </div>
+        )}
       </Sheet>
 
       <Sheet open={!!nutrient} onClose={() => setNutrient(null)} title={(NUTRIENTS.find((n) => n.key === nutrient)?.label ?? "").toLowerCase()}>

@@ -23,7 +23,7 @@ export const POST = safe(async function POST(request: Request) {
       day: b.day,
       option_id: opt.id,
       category: opt.category,
-      label: opt.label,
+      label: opt.category === "water" && b.water_oz ? "Water" : opt.label,
       nutrients: opt.nutrients,
       caffeine_mg: opt.caffeine_mg,
       std_drinks: opt.std_drinks,

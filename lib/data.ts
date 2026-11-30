@@ -67,14 +67,17 @@ export async function getDay(day: string) {
 
   let totals: Nutrients = {};
   for (const e of food.data) totals = addNutrients(totals, e.totals);
-  let caffeine = 0, drinks = 0, thc = 0, water = 0;
+  let caffeine = 0, drinks = 0, thc = 0, waterPlain = 0, waterDrinks = 0;
+  let waterFood = 0;
+  for (const e of food.data) for (const it of (e.items ?? []) as { fluid_oz?: number }[]) waterFood += Number(it.fluid_oz) || 0;
   const supplements: string[] = [];
   for (const q of quick.data) {
     totals = addNutrients(totals, q.nutrients);
     caffeine += Number(q.caffeine_mg);
     drinks += Number(q.std_drinks);
     thc += Number(q.thc_mg);
-    water += Number(q.water_oz);
+    if (q.category === "water") waterPlain += Number(q.water_oz);
+    else if (q.category !== "alcohol") waterDrinks += Number(q.water_oz);
     if (q.category === "supplement") supplements.push(q.label);
   }
 
@@ -105,7 +108,13 @@ export async function getDay(day: string) {
     caffeine_mg: caffeine,
     std_drinks: Math.round(drinks * 10) / 10,
     thc_mg: thc,
-    water_oz: Math.round(water * 10) / 10,
+    // Coffee, tea and drinks logged in the chat count toward water when that setting is on (it is by default for Michele).
+    water_oz: Math.round((waterPlain + (settings.water_counts_drinks ? waterDrinks + waterFood : 0)) * 10) / 10,
+    water_breakdown: {
+      plain: Math.round(waterPlain * 10) / 10,
+      drinks: settings.water_counts_drinks ? Math.round(waterDrinks * 10) / 10 : 0,
+      food: settings.water_counts_drinks ? Math.round(waterFood * 10) / 10 : 0,
+    },
     supplements,
     targets: targets ? { ...targets, values: adjusted, base: targets.values } : null,
     settings,
