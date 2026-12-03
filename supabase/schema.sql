@@ -85,7 +85,8 @@ create table strava_tokens (
   access_token text not null,
   refresh_token text not null,
   expires_at bigint not null,
-  athlete_id bigint
+  athlete_id bigint,
+  backfilled_since date
 );
 
 create table activities (
@@ -96,7 +97,8 @@ create table activities (
   name text not null default '',
   duration_s int not null default 0,
   distance_m numeric not null default 0,
-  manual_type text
+  manual_type text,
+  description text -- fetched for yoga only, to spot hot yoga
 );
 create index activities_day on activities (day);
 

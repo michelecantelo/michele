@@ -16,7 +16,7 @@ export const GET = safe(async function GET(request: NextRequest) {
     db().from("food_entries").select("day, totals, items").gte("day", from).lte("day", to),
     db().from("quick_logs").select("day, category, nutrients, caffeine_mg, std_drinks, thc_mg, water_oz").gte("day", from).lte("day", to),
     db().from("targets").select("effective_from, values, day_type_addons").lte("effective_from", to).order("effective_from"),
-    db().from("activities").select("day, type, name, manual_type, duration_s, distance_m, strava_id").gte("day", from).lte("day", to),
+    db().from("activities").select("day, type, name, description, manual_type, duration_s, distance_m, strava_id").gte("day", from).lte("day", to),
   ]);
   for (const r of [food, quick, targets, acts]) if (r.error) return bad(r.error.message, 500);
   const { data: st } = await db().from("settings").select("water_counts_drinks").eq("id", 1).maybeSingle();
@@ -62,7 +62,7 @@ export const GET = safe(async function GET(request: NextRequest) {
     if (!v) continue;
     const dayActs = acts.data!
       .filter((a) => a.day === r.day)
-      .map((a) => ({ ...a, duration_s: Number(a.duration_s), distance_m: Number(a.distance_m), kind: kindOf(a.type, a.name, a.manual_type) }));
+      .map((a) => ({ ...a, duration_s: Number(a.duration_s), distance_m: Number(a.distance_m), kind: kindOf(a.type, a.name, a.manual_type, a.description) }));
     const add = addonFor(dayTypesOf(dayActs), v.day_type_addons);
     const t: Targets = { ...v.values };
     for (const k of ["calories", "carbs_g", "protein_g"] as const) {

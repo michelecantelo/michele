@@ -8,6 +8,14 @@ const SHAPES: Record<Kind, React.ReactNode> = {
       <path d="M7 21l3-4M16 21l-2-4-3-3 1-6M6 12l2-3 4-1 3 3 3 1" />
     </>
   ),
+  hike: (
+    <>
+      {/* mountain with a snowcap line and a little sun */}
+      <path d="M2 20l7-12 4 6 2.5-3.5L22 20z" />
+      <path d="M7 11.5l2 1.5 2-1.5" />
+      <circle cx="18" cy="5" r="1.6" />
+    </>
+  ),
   run: (
     <>
       <circle cx="14" cy="4" r="1.2" />

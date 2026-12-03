@@ -2,7 +2,9 @@ import { db, safe } from "@/lib/db";
 import { stravaStatus, syncStrava } from "@/lib/strava";
 
 // GET: connection status. POST: pull recent activities (skips if synced in the last 10 minutes
-// unless {force:true}). The first sync after connecting backfills 45 days.
+// unless {force:true}). The first sync also backfills to Jan 1 2026.
+const BACKFILL_SINCE = "2026-01-01";
+
 export const GET = safe(async function GET() {
   return Response.json(await stravaStatus());
 });
@@ -13,7 +15,11 @@ export const POST = safe(async function POST(request: Request) {
   if (!status.connected) return Response.json({ ...status, synced: 0 });
   const fresh = status.last_sync_at && Date.now() - new Date(status.last_sync_at).getTime() < 10 * 60_000;
   if (fresh && !b?.force) return Response.json({ ...status, synced: 0, skipped: true });
-  const { count } = await db().from("activities").select("strava_id", { count: "exact", head: true });
-  const result = await syncStrava(count ? 4 : 46);
+  // One-time backfill to Jan 1 2026; after that, just the last few days.
+  const { data: tok } = await db().from("strava_tokens").select("backfilled_since").eq("id", 1).maybeSingle();
+  const needsBackfill = !tok?.backfilled_since || tok.backfilled_since > BACKFILL_SINCE;
+  const days = needsBackfill ? Math.ceil((Date.now() - Date.parse(BACKFILL_SINCE)) / 86400_000) + 1 : 4;
+  const result = await syncStrava(days);
+  if (needsBackfill) await db().from("strava_tokens").update({ backfilled_since: BACKFILL_SINCE }).eq("id", 1);
   return Response.json({ ...(await stravaStatus()), synced: result.synced });
 });

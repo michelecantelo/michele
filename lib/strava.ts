@@ -111,6 +111,24 @@ export async function syncStrava(days: number) {
   let del = db().from("activities").delete().gte("start_time", new Date(after * 1000).toISOString());
   if (keep.length) del = del.not("strava_id", "in", `(${keep.join(",")})`);
   await del;
+  await fillYogaDescriptions(token, all);
   await db().from("strava_tokens").update({ last_sync_at: new Date().toISOString() }).eq("id", 1);
   return { synced: all.length, connected: true };
+}
+
+// The activity list has no descriptions, so yoga sessions get one detail fetch each (to spot
+// "hot" / Heatwise in the description). Recent ones are re-checked in case she edits it after.
+async function fillYogaDescriptions(token: string, all: StravaActivity[]) {
+  const yoga = all.filter((a) => (a.sport_type || a.type).toLowerCase() === "yoga");
+  if (!yoga.length) return;
+  const { data } = await db().from("activities").select("strava_id, description").in("strava_id", yoga.map((a) => a.id));
+  const have = new Map((data ?? []).map((r) => [Number(r.strava_id), r.description as string | null]));
+  const recent = Date.now() - 3 * 86400_000;
+  const todo = yoga.filter((a) => have.get(a.id) == null || Date.parse(a.start_date) > recent).slice(0, 40);
+  for (const a of todo) {
+    const res = await fetch(`${API}/activities/${a.id}`, { headers: { authorization: `Bearer ${token}` } });
+    if (!res.ok) continue; // try again next sync
+    const body = (await res.json().catch(() => null)) as { description?: string | null } | null;
+    await db().from("activities").update({ description: body?.description ?? "" }).eq("strava_id", a.id);
+  }
 }

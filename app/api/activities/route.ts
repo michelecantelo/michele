@@ -14,7 +14,7 @@ export const GET = safe(async function GET(request: NextRequest) {
       ...a,
       duration_s: Number(a.duration_s),
       distance_m: Number(a.distance_m),
-      kind: kindOf(a.type, a.name, a.manual_type),
+      kind: kindOf(a.type, a.name, a.manual_type, a.description),
     })),
   );
 });
