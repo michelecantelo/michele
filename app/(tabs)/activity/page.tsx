@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Headline, SectionTitle, Sheet, Toast, api } from "@/components/ui";
 import { ActivityIcon } from "@/components/ActivityIcon";
+import { QuarterStats } from "@/components/QuarterStats";
 import { COPY } from "@/lib/copy";
 import { today, parseDay, prettyDay } from "@/lib/day";
 import { calendarWindow, WEEKDAYS } from "@/lib/calendar";
@@ -25,6 +26,7 @@ export default function ActivityPage() {
   const [syncing, setSyncing] = useState(false);
   const [openDay, setOpenDay] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
   const win = calendarWindow(page);
 
   const flash = (t: string) => {
@@ -43,6 +45,7 @@ export default function ActivityPage() {
       const s = await api<Status & { synced: number }>("/api/strava/sync", { method: "POST", json: { force } });
       setStatus(s);
       await load();
+      setRefreshKey((k) => k + 1);
       if (force) flash(s.synced ? `synced ${s.synced} activit${s.synced === 1 ? "y" : "ies"}` : "all caught up");
     } catch (e) {
       flash(e instanceof Error ? e.message : "sync failed");
@@ -71,6 +74,7 @@ export default function ActivityPage() {
   async function retag(a: Act, kind: string) {
     await api("/api/activities", { method: "PATCH", json: { strava_id: a.strava_id, manual_type: kind || null } });
     load();
+    setRefreshKey((k) => k + 1);
   }
 
   const byDay = new Map<string, Act[]>();
@@ -181,6 +185,8 @@ export default function ActivityPage() {
           </button>
         )}
       </section>
+
+      {status?.connected && <QuarterStats refreshKey={refreshKey} />}
 
       <Sheet open={!!openDay} onClose={() => setOpenDay(null)} title={openDay ? prettyDay(openDay).toLowerCase() : ""}>
         {!open.length && <p className="text-sm text-ink/50">{COPY.restDay}</p>}
