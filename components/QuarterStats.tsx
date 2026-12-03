@@ -197,10 +197,7 @@ export function QuarterStats({ refreshKey }: { refreshKey: number }) {
                 <span className="w-8 h-8 rounded-full grid place-items-center shrink-0" style={{ background: KIND_STYLE[v.kind].bg, color: KIND_STYLE[v.kind].fg }}>
                   <ActivityIcon kind={v.kind} type={v.type} size={16} />
                 </span>
-                <span className="flex-1 min-w-0">
-                  <span className="block text-sm font-semibold truncate leading-tight">{v.label}</span>
-                  <span className="block text-[11px] text-ink/55">avg {mins(v.s / v.n)}</span>
-                </span>
+                <span className="flex-1 min-w-0 text-sm font-semibold truncate">{v.label}</span>
                 <span className="text-sm text-ink/60 tabular-nums shrink-0">
                   {v.n}× · {hours(v.s)}
                   {showMiles ? ` · ${miles(v.m)} mi` : ""}
