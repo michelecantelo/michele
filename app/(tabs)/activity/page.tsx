@@ -145,14 +145,14 @@ export default function ActivityPage() {
                   s.main ? "" : isToday ? "bg-white ring-2 ring-ink" : future ? "bg-mist/50 text-ink/25" : "bg-mist text-ink/70"
                 } ${isToday && s.main ? "ring-2 ring-offset-2 ring-ink" : ""}`}
               >
-                {s.main ? <ActivityIcon kind={s.main} size={20} /> : date}
+                {s.main ? <ActivityIcon kind={s.main} type={s.mainType} size={20} /> : date}
                 {s.walkBadge && !s.second && <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-tangerine ring-2 ring-white" />}
                 {s.second && (
                   <span
                     className="absolute -top-1 -right-1 w-5 h-5 rounded-full grid place-items-center ring-2 ring-white"
                     style={{ background: KIND_STYLE[s.second].bg, color: KIND_STYLE[s.second].fg }}
                   >
-                    <ActivityIcon kind={s.second} size={11} />
+                    <ActivityIcon kind={s.second} type={s.secondType} size={11} />
                   </span>
                 )}
                 {s.walkBadge && s.second && <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-tangerine ring-2 ring-white" />}
@@ -162,7 +162,7 @@ export default function ActivityPage() {
         </div>
 
         <div className="flex flex-wrap gap-x-4 gap-y-2 mt-5 text-xs text-ink/60">
-          {KINDS.map((k) => (
+          {KINDS.filter((k) => k.key !== "other").map((k) => (
             <span key={k.key} className="flex items-center gap-1.5">
               <span className="w-6 h-6 rounded-full grid place-items-center" style={{ background: KIND_STYLE[k.key].bg, color: KIND_STYLE[k.key].fg }}>
                 <ActivityIcon kind={k.key} size={13} />
@@ -189,7 +189,7 @@ export default function ActivityPage() {
             <li key={a.strava_id} className="bg-white rounded-2xl p-4">
               <div className="flex items-center gap-3">
                 <span className="w-10 h-10 rounded-full grid place-items-center shrink-0" style={{ background: KIND_STYLE[a.kind].bg, color: KIND_STYLE[a.kind].fg }}>
-                  <ActivityIcon kind={a.kind} />
+                  <ActivityIcon kind={a.kind} type={a.type} />
                 </span>
                 <div className="min-w-0">
                   <p className="font-semibold leading-tight truncate">{a.name || KINDS.find((k) => k.key === a.kind)?.label}</p>

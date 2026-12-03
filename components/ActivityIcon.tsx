@@ -53,10 +53,26 @@ const SHAPES: Record<Kind, React.ReactNode> = {
   other: <path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z" />,
 };
 
-export function ActivityIcon({ kind, size = 20 }: { kind: Kind; size?: number }) {
+// Icons for Strava sport types that fall under "other" (navy circle). Unknown ones get the sparkle.
+const OTHER_SHAPES: [RegExp, React.ReactNode][] = [
+  [/tennis|pickleball|squash|racquet|badminton|padel/, (<><ellipse cx="10" cy="9" rx="6" ry="7" transform="rotate(-40 10 9)" /><path d="M6.5 6.5l7 7M13.5 4.5l-7 9M14.5 14.5l6 6" /><circle cx="19.5" cy="5" r="1.4" /></>)],
+  [/golf/, (<><path d="M8 21V3l9 4-9 4" /><path d="M4 21h10" /></>)],
+  [/row|canoe|kayak|paddle|sail/, (<><path d="M4 20L18 6" /><path d="M16.5 3.5l4 4-2.5 2.5-4-4z" /><path d="M2 21h8" /></>)],
+  [/ski|snowboard|snowshoe/, (<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5" />)],
+  [/skate/, (<><path d="M5 17h13a3 3 0 0 0 0-6h-4l-2-5H6v11" /><path d="M3 20h18" /></>)],
+  [/climb/, (<><circle cx="6" cy="19" r="2" /><circle cx="15" cy="16" r="2" /><circle cx="8" cy="10" r="2" /><circle cx="17" cy="6" r="2" /></>)],
+  [/surf|swim/, (<path d="M2 15c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5M2 19c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5M8 11c1-4 5-6 9-5" />)],
+  [/soccer|football|basketball|volleyball|rugby|softball|baseball|hockey/, (<><circle cx="12" cy="12" r="9" /><path d="M12 7.5l4 3-1.5 4.5h-5L8 10.5z" /></>)],
+  [/stair|elliptical/, (<path d="M3 20h5v-5h5v-5h5V5h3" />)],
+  [/dance/, (<><path d="M9 18V5l11-2v13" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="17.5" cy="16" r="2.5" /></>)],
+];
+
+export function ActivityIcon({ kind, type, size = 20 }: { kind: Kind; type?: string | null; size?: number }) {
+  const t = (type ?? "").toLowerCase();
+  const shape = kind === "other" && t ? OTHER_SHAPES.find(([re]) => re.test(t))?.[1] : undefined;
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {SHAPES[kind]}
+      {shape ?? SHAPES[kind]}
     </svg>
   );
 }

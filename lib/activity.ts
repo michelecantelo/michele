@@ -14,7 +14,7 @@ export const KINDS: { key: Kind; label: string }[] = [
   { key: "other", label: "Other" },
 ];
 
-// Calendar colors per kind: walk orange, hike yellow, strength light blue, yoga pink, bike green, swim silver, other purple, run signature blue.
+// Calendar colors per kind: walk orange, hike yellow, strength light blue, yoga pink, bike green, swim silver, other navy, run signature blue.
 // Icons are navy on the light colors so they stay easy to see.
 export const KIND_STYLE: Record<Kind, { bg: string; fg: string }> = {
   walk: { bg: "#FF7A1A", fg: "#172356" },
@@ -26,7 +26,8 @@ export const KIND_STYLE: Record<Kind, { bg: string; fg: string }> = {
   bike: { bg: "#0E8A45", fg: "#FFFFFF" },
   // metallic silver, because learning to swim is special
   swim: { bg: "linear-gradient(135deg, #F6F8FA 0%, #C3C9D2 30%, #EEF1F5 50%, #A9B1BC 75%, #E3E7EC 100%)", fg: "#172356" },
-  other: { bg: "#7C4DDB", fg: "#FFFFFF" },
+  // anything else: navy, with an icon for its own sport where we have one (not listed in the key)
+  other: { bg: "#172356", fg: "#FFFFFF" },
 };
 
 export function kindOf(sportType: string, name: string, manual?: string | null, description?: string | null): Kind {
@@ -52,9 +53,13 @@ export function summarizeDay(acts: DayActivity[]) {
   const main = kinds[0] ?? null;
   const nonWalk = kinds.filter((k) => k !== "walk");
   const hasWalk = kinds.includes("walk");
+  const typeOf = (k: Kind | null) => (k ? acts.find((a) => a.kind === k)?.type ?? null : null); // picks the icon for "other"
+  const second = nonWalk.length > 1 ? nonWalk[1] : null;
   return {
     main,
-    second: nonWalk.length > 1 ? nonWalk[1] : null, // shown as a small icon badge
+    mainType: typeOf(main),
+    second, // shown as a small icon badge
+    secondType: typeOf(second),
     walkBadge: hasWalk && main !== "walk", // shown as a small dot
     extra: Math.max(0, nonWalk.length - 2),
   };
