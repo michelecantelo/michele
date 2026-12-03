@@ -6,7 +6,7 @@ import { ActivityIcon } from "@/components/ActivityIcon";
 import { addDays, parseDay, today, toDay } from "@/lib/day";
 import { DayActivity, KINDS, KIND_STYLE, Kind } from "@/lib/activity";
 
-type Act = DayActivity & { day: string };
+type Act = DayActivity & { day: string; start_time: string };
 
 // Quarters are calendar quarters. Index 0 = Q1 2026 (the start of her synced history).
 const FIRST = { year: 2026, q: 1 };
@@ -28,6 +28,7 @@ function next(year: number, q: number) {
 }
 const daysBetween = (a: string, b: string) => Math.round((parseDay(b).getTime() - parseDay(a).getTime()) / 86400000);
 const hours = (s: number) => (s >= 36000 ? `${Math.round(s / 3600)}h` : `${(s / 3600).toFixed(1).replace(/\.0$/, "")}h`);
+const mins = (s: number) => (s >= 5400 ? `${(s / 3600).toFixed(1).replace(/\.0$/, "")}h` : `${Math.round(s / 60)}m`);
 const miles = (m: number) => (m / 1609.344 >= 100 ? Math.round(m / 1609.344).toString() : (m / 1609.344).toFixed(1).replace(/\.0$/, ""));
 
 // "RockClimbing" -> "Rock climbing", "StairStepper" -> "Stair stepper"
@@ -39,7 +40,12 @@ function prettyType(t: string) {
 function stats(acts: Act[], upTo?: string) {
   const list = upTo ? acts.filter((a) => a.day <= upTo) : acts;
   const workouts = list.filter((a) => a.kind !== "walk");
+  const count = (k: Kind) => list.filter((a) => a.kind === k).length;
   return {
+    strength: count("strength"),
+    runs: count("run"),
+    avgWorkout: workouts.length ? workouts.reduce((s, a) => s + a.duration_s, 0) / workouts.length : 0,
+    morningWalks: list.filter((a) => a.kind === "walk" && new Date(a.start_time).getHours() < 9).length,
     activeDays: new Set(list.map((a) => a.day)).size,
     workouts: workouts.length,
     seconds: list.reduce((s, a) => s + a.duration_s, 0),
@@ -100,6 +106,15 @@ export function QuarterStats({ refreshKey }: { refreshKey: number }) {
     if (!showVs || d === 0) return showVs ? `same as Q${p.q} by now` : null;
     return `${d > 0 ? "+" : "−"}${fmt(Math.abs(d))} vs Q${p.q} by now`;
   };
+
+  const ratio =
+    !s.strength && !s.runs ? "–" : !s.runs ? "all strength" : !s.strength ? "all run" :
+    s.strength >= s.runs ? `${(s.strength / s.runs).toFixed(1).replace(/\.0$/, "")} : 1` : `1 : ${(s.runs / s.strength).toFixed(1).replace(/\.0$/, "")}`;
+  const small = [
+    { label: "avg workout", value: s.avgWorkout ? mins(s.avgWorkout) : "–", sub: "not counting walks" },
+    { label: "strength : run", value: ratio, sub: `${s.strength} strength, ${s.runs} runs` },
+    { label: "morning walks", value: String(s.morningWalks), sub: "before 9am" },
+  ];
 
   const tiles = [
     { label: "active days", value: String(s.activeDays), sub: vs(s.activeDays, ps.activeDays) },
@@ -163,6 +178,16 @@ export function QuarterStats({ refreshKey }: { refreshKey: number }) {
         ))}
       </div>
 
+      <div className="grid grid-cols-3 gap-2.5 mt-2.5">
+        {small.map((x) => (
+          <div key={x.label} className="bg-cream rounded-2xl p-3">
+            <p className="text-[11px] text-ink/55 leading-tight">{x.label}</p>
+            <p className="text-lg font-bold leading-tight mt-1 whitespace-nowrap">{x.value}</p>
+            <p className="text-[10px] text-ink/55 mt-0.5 leading-tight">{x.sub}</p>
+          </div>
+        ))}
+      </div>
+
       {rows.length > 0 && (
         <ul className="mt-4 space-y-2">
           {rows.map(([key, v]) => {
@@ -172,7 +197,10 @@ export function QuarterStats({ refreshKey }: { refreshKey: number }) {
                 <span className="w-8 h-8 rounded-full grid place-items-center shrink-0" style={{ background: KIND_STYLE[v.kind].bg, color: KIND_STYLE[v.kind].fg }}>
                   <ActivityIcon kind={v.kind} type={v.type} size={16} />
                 </span>
-                <span className="flex-1 text-sm font-semibold truncate">{v.label}</span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm font-semibold truncate leading-tight">{v.label}</span>
+                  <span className="block text-[11px] text-ink/55">avg {mins(v.s / v.n)}</span>
+                </span>
                 <span className="text-sm text-ink/60 tabular-nums shrink-0">
                   {v.n}× · {hours(v.s)}
                   {showMiles ? ` · ${miles(v.m)} mi` : ""}
