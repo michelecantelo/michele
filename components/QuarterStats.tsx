@@ -113,7 +113,7 @@ export function QuarterStats({ refreshKey }: { refreshKey: number }) {
   const small = [
     { label: "avg workout", value: s.avgWorkout ? mins(s.avgWorkout) : "–", sub: "not counting walks" },
     { label: "strength : run", value: ratio, sub: `${s.strength} strength, ${s.runs} runs` },
-    { label: "morning walks", value: String(s.morningWalks), sub: "before 9am" },
+    { label: "morning walks", value: `${(s.morningWalks / weeks).toFixed(1).replace(/\.0$/, "")}/wk`, sub: `before 9am · ${s.morningWalks} total` },
   ];
 
   const tiles = [
