@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Headline, Sheet, Toast, api } from "@/components/ui";
 import { COPY, savedLine } from "@/lib/copy";
-import { today, prettyDay } from "@/lib/day";
+import { today, prettyDay, addDays, parseDay } from "@/lib/day";
 import { addNutrients, Nutrients, round } from "@/lib/nutrients";
 
 type Item = { name: string; portion: string; nutrients: Nutrients };
@@ -14,7 +14,7 @@ type Img = { data: string; media_type: "image/jpeg"; preview: string };
 type Msg =
   | { role: "me"; text: string; image?: string }
   | { role: "q"; q: Question; original: string; image?: Img }
-  | { role: "card"; result: Result; original: string; saved?: boolean }
+  | { role: "card"; result: Result; original: string; saved?: boolean; savedDay?: string }
   | { role: "suggest"; signature: string; name: string; items: Item[]; done?: boolean }
   | { role: "note"; text: string };
 
@@ -39,13 +39,24 @@ export default function LogPage() {
     const useDay = d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : today();
     setDay(useDay);
     api<Usual[]>("/api/usuals").then(setUsuals).catch(() => {});
-    api<{ settings: { show_calories: boolean }; paused: boolean }>(`/api/day?day=${useDay}`)
+  }, []);
+
+  useEffect(() => {
+    api<{ settings: { show_calories: boolean }; paused: boolean }>(`/api/day?day=${day}`)
       .then((d) => {
         setShowCalories(d.settings.show_calories);
         setPaused(d.paused);
       })
       .catch(() => {});
-  }, []);
+  }, [day]);
+
+  // Switch which day new entries go to; kept in the URL so a refresh stays on it.
+  function pickDay(d: string) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > today()) return;
+    setDay(d);
+    const url = d === today() ? "/log" : `/log?day=${d}`;
+    window.history.replaceState(null, "", url);
+  }
 
   useEffect(() => {
     // Braces matter: newer browsers return a Promise here, which React would try to run as cleanup.
@@ -132,7 +143,7 @@ export default function LogPage() {
         json: { day, raw_text: msg.original, items: msg.result.items, assumptions: msg.result.assumptions, usual_id: msg.result.usual_id },
       });
       setMsgs((m) => {
-        const next = m.map((x, i) => (i === idx ? { ...msg, saved: true } : x));
+        const next = m.map((x, i) => (i === idx ? { ...msg, saved: true, savedDay: day } : x));
         if (res.suggestUsual) next.push({ role: "suggest", ...res.suggestUsual, items: msg.result.items });
         return next;
       });
@@ -169,12 +180,18 @@ export default function LogPage() {
   }
 
   if (paused) {
-    return <Headline line={COPY.paused} kicker="food log" />;
+    return (
+      <main>
+        <Headline line={COPY.paused} kicker="food log" />
+        <DayPicker day={day} onPick={pickDay} />
+      </main>
+    );
   }
 
   return (
     <main>
-      <Headline line={COPY.log[0]} kicker={day === today() ? "today" : prettyDay(day)} />
+      <Headline line={COPY.log[0]} />
+      <DayPicker day={day} onPick={pickDay} />
 
       <div className="px-4 space-y-3">
         {msgs.map((m, i) => {
@@ -207,7 +224,7 @@ export default function LogPage() {
               </div>
             );
           if (m.role === "card")
-            return <ResultCard key={i} msg={m} showCalories={showCalories} onSave={() => save(i)} onChange={(items) => updateCard(i, items)} onUsual={() => saveAsUsual(m.result.items)} />;
+            return <ResultCard key={i} msg={m} showCalories={showCalories} day={day} onSave={() => save(i)} onChange={(items) => updateCard(i, items)} onUsual={() => saveAsUsual(m.result.items)} />;
           return <SuggestCard key={i} msg={m} onSave={(n) => saveUsual(i, n)} onDismiss={() => dismissUsual(i)} />;
         })}
         {busy && <p className="text-sm text-ink/50 px-2">thinking…</p>}
@@ -300,12 +317,14 @@ export default function LogPage() {
 function ResultCard({
   msg,
   showCalories,
+  day,
   onSave,
   onChange,
   onUsual,
 }: {
   msg: Extract<Msg, { role: "card" }>;
   showCalories: boolean;
+  day: string;
   onSave: () => void;
   onChange: (items: Item[]) => void;
   onUsual: () => void;
@@ -368,10 +387,12 @@ function ResultCard({
           {showCalories && `${round(totals.calories, "kcal")} kcal · `}P {round(totals.protein_g, "g")} · C {round(totals.carbs_g, "g")} · F {round(totals.fat_g, "g")}
         </p>
         {msg.saved ? (
-          <span className="text-sm font-semibold text-forest">saved ✓</span>
+          <span className="text-sm font-semibold text-forest">
+            saved{msg.savedDay && msg.savedDay !== today() ? ` to ${shortDay(msg.savedDay)}` : ""} ✓
+          </span>
         ) : (
           <button onClick={onSave} disabled={!items.length} className="bg-blue text-white rounded-full px-5 py-2 text-sm font-semibold">
-            save
+            {day === today() ? "save" : `save to ${shortDay(day)}`}
           </button>
         )}
       </div>
@@ -402,6 +423,36 @@ function SuggestCard({ msg, onSave, onDismiss }: { msg: Extract<Msg, { role: "su
           not this one
         </button>
       </div>
+    </div>
+  );
+}
+
+const shortDay = (d: string) => parseDay(d).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+
+// Which day new food goes to: arrows step a day, tapping the label opens the phone's date picker.
+function DayPicker({ day, onPick }: { day: string; onPick: (d: string) => void }) {
+  const t = today();
+  const isToday = day === t;
+  const label = isToday ? "today" : day === addDays(t, -1) ? "yesterday" : prettyDay(day);
+  return (
+    <div className="px-4 pb-3 flex items-center gap-2">
+      <button onClick={() => onPick(addDays(day, -1))} aria-label="Previous day" className="w-10 h-10 rounded-full bg-white grid place-items-center text-lg">
+        ‹
+      </button>
+      <label className={`relative flex-1 h-10 rounded-full flex items-center justify-center text-sm font-semibold ${isToday ? "bg-white" : "bg-tangerine text-white"}`}>
+        <span>logging for {label}</span>
+        <input
+          type="date"
+          value={day}
+          max={t}
+          onChange={(e) => onPick(e.target.value)}
+          className="absolute inset-0 opacity-0"
+          aria-label="Pick a day to log for"
+        />
+      </label>
+      <button onClick={() => onPick(addDays(day, 1))} disabled={isToday} aria-label="Next day" className="w-10 h-10 rounded-full bg-white grid place-items-center text-lg disabled:opacity-30">
+        ›
+      </button>
     </div>
   );
 }
