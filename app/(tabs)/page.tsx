@@ -55,6 +55,17 @@ export default function Today() {
     api<Option[]>("/api/quick").then(setOptions).catch(() => {});
   }, []);
 
+  // Mark the shown day as not tracked (or undo). Left out of trends either way.
+  async function setPauseDay(paused: boolean) {
+    try {
+      await api("/api/pause-day", { method: "POST", json: { day, paused } });
+      await load(day);
+      flash(paused ? "day off, no notes" : "back on the books");
+    } catch (e) {
+      flash(e instanceof Error ? e.message : "couldn't update");
+    }
+  }
+
   const flash = (t: string) => {
     setToast(t);
     setTimeout(() => setToast(null), 2000);
@@ -116,7 +127,16 @@ export default function Today() {
       {data?.paused ? (
         <div className="mx-4 card p-6 text-center">
           <p className="font-serif font-normal text-3xl">{COPY.paused.bold}</p>
-          <p className="text-ink/60 mt-1">food logging is off. turn it back on in settings.</p>
+          {data.pause_kind === "day" ? (
+            <>
+              <p className="text-ink/60 mt-1">not tracking {isToday ? "today" : "this day"}. it won&apos;t count in trends.</p>
+              <button onClick={() => setPauseDay(false)} className="mt-4 bg-blue text-white rounded-full px-5 py-2 text-sm font-semibold">
+                track {isToday ? "today" : "this day"} after all
+              </button>
+            </>
+          ) : (
+            <p className="text-ink/60 mt-1">food logging is off. turn it back on in settings.</p>
+          )}
         </div>
       ) : (
         <>
@@ -296,6 +316,14 @@ export default function Today() {
             </ul>
           </section>
         </>
+      )}
+
+      {data && !data.paused && (
+        <div className="text-center mt-2 mb-6">
+          <button onClick={() => setPauseDay(true)} className="text-sm text-ink/55 underline underline-offset-4">
+            not tracking {isToday ? "today" : "this day"}? mark it off
+          </button>
+        </div>
       )}
 
       <Sheet open={sheet === "drinks"} onClose={() => setSheet(null)} title="drinks">

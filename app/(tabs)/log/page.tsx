@@ -28,6 +28,7 @@ export default function LogPage() {
   const [usuals, setUsuals] = useState<Usual[]>([]);
   const [showCalories, setShowCalories] = useState(true);
   const [paused, setPaused] = useState(false);
+  const [pauseKind, setPauseKind] = useState<"day" | "range" | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [usualsOpen, setUsualsOpen] = useState(false);
   const [photo, setPhoto] = useState<Img | null>(null);
@@ -42,10 +43,11 @@ export default function LogPage() {
   }, []);
 
   useEffect(() => {
-    api<{ settings: { show_calories: boolean }; paused: boolean }>(`/api/day?day=${day}`)
+    api<{ settings: { show_calories: boolean }; paused: boolean; pause_kind: "day" | "range" | null }>(`/api/day?day=${day}`)
       .then((d) => {
         setShowCalories(d.settings.show_calories);
         setPaused(d.paused);
+        setPauseKind(d.pause_kind);
       })
       .catch(() => {});
   }, [day]);
@@ -184,6 +186,20 @@ export default function LogPage() {
       <main>
         <Headline line={COPY.paused} kicker="food log" />
         <DayPicker day={day} onPick={pickDay} />
+        {pauseKind === "day" && (
+          <div className="px-4">
+            <button
+              onClick={async () => {
+                await api("/api/pause-day", { method: "POST", json: { day, paused: false } }).catch(() => {});
+                setPaused(false);
+                setPauseKind(null);
+              }}
+              className="w-full bg-blue text-white rounded-full py-3 text-sm font-semibold"
+            >
+              track this day after all
+            </button>
+          </div>
+        )}
       </main>
     );
   }

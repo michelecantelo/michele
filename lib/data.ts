@@ -53,7 +53,7 @@ export function isPaused(s: Settings, day: string): boolean {
 }
 
 export async function getDay(day: string) {
-  const [food, quick, settings, targets, health, healthPrev, acts] = await Promise.all([
+  const [food, quick, settings, targets, health, healthPrev, acts, pausedDay] = await Promise.all([
     db().from("food_entries").select("*").eq("day", day).order("logged_at"),
     db().from("quick_logs").select("*").eq("day", day).order("logged_at"),
     getSettings(),
@@ -61,6 +61,7 @@ export async function getDay(day: string) {
     db().from("daily_health").select("*").eq("day", day).maybeSingle(),
     db().from("daily_health").select("*").eq("day", prevDay(day)).maybeSingle(),
     db().from("activities").select("*").eq("day", day),
+    db().from("paused_days").select("day").eq("day", day).maybeSingle(),
   ]);
   if (food.error) throw food.error;
   if (quick.error) throw quick.error;
@@ -118,7 +119,9 @@ export async function getDay(day: string) {
     supplements,
     targets: targets ? { ...targets, values: adjusted, base: targets.values } : null,
     settings,
-    paused: isPaused(settings, day),
+    // Off-tracking: either inside the settings date range, or this one day marked "not tracking".
+    paused: isPaused(settings, day) || !!pausedDay.data,
+    pause_kind: (pausedDay.data ? "day" : isPaused(settings, day) ? "range" : null) as "day" | "range" | null,
     // Apple Health numbers for this day (info only; never changes targets). Null until synced.
     // Sleep is stored on the day you woke up; activity on the day it happened.
     health: (health.error ? null : health.data) as HealthDay | null,

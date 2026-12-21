@@ -12,19 +12,23 @@ export const GET = safe(async function GET(request: NextRequest) {
   const span = (new Date(to).getTime() - new Date(from).getTime()) / 86400_000;
   if (span > 400) return bad("range too long (max about 13 months)");
 
-  const [food, quick, targets, acts] = await Promise.all([
+  const [food, quick, targets, acts, pausedDays] = await Promise.all([
     db().from("food_entries").select("day, totals, items").gte("day", from).lte("day", to),
     db().from("quick_logs").select("day, category, nutrients, caffeine_mg, std_drinks, thc_mg, water_oz").gte("day", from).lte("day", to),
     db().from("targets").select("effective_from, values, day_type_addons").lte("effective_from", to).order("effective_from"),
     db().from("activities").select("day, type, name, description, manual_type, duration_s, distance_m, strava_id").gte("day", from).lte("day", to),
+    db().from("paused_days").select("day").gte("day", from).lte("day", to),
   ]);
-  for (const r of [food, quick, targets, acts]) if (r.error) return bad(r.error.message, 500);
-  const { data: st } = await db().from("settings").select("water_counts_drinks").eq("id", 1).maybeSingle();
+  for (const r of [food, quick, targets, acts, pausedDays]) if (r.error) return bad(r.error.message, 500);
+  const { data: st } = await db().from("settings").select("water_counts_drinks, pause_from, pause_to").eq("id", 1).maybeSingle();
+  const off = new Set((pausedDays.data ?? []).map((p) => p.day as string));
+  const isOff = (day: string) => off.has(day) || !!(st?.pause_from && st?.pause_to && day >= st.pause_from && day <= st.pause_to);
   const countDrinks = st?.water_counts_drinks ?? true;
 
   type Row = {
     day: string;
     logged: boolean;
+    paused: boolean; // not tracked: left out of averages and the "logged X of Y" count
     totals: Nutrients;
     caffeine_mg: number;
     std_drinks: number;
@@ -34,7 +38,7 @@ export const GET = safe(async function GET(request: NextRequest) {
     targets: Targets;
   };
   const rows = new Map<string, Row>();
-  const blank = (day: string): Row => ({ day, logged: false, totals: {}, caffeine_mg: 0, std_drinks: 0, thc_mg: 0, water_oz: 0, supplements: 0, targets: {} });
+  const blank = (day: string): Row => ({ day, logged: false, paused: isOff(day), totals: {}, caffeine_mg: 0, std_drinks: 0, thc_mg: 0, water_oz: 0, supplements: 0, targets: {} });
   for (let d = new Date(from + "T12:00:00Z"); d.toISOString().slice(0, 10) <= to; d.setUTCDate(d.getUTCDate() + 1)) {
     const k = d.toISOString().slice(0, 10);
     rows.set(k, blank(k));
@@ -72,5 +76,6 @@ export const GET = safe(async function GET(request: NextRequest) {
     }
     r.targets = t;
   }
+  for (const r of rows.values()) if (r.paused) r.logged = false;
   return Response.json({ from, to, days: Array.from(rows.values()) });
 });

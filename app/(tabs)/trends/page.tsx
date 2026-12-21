@@ -10,6 +10,7 @@ import { closeness, CLOSENESS_KEYS, NutrientKey, Nutrients, NUTRIENTS, overallCl
 type Day = {
   day: string;
   logged: boolean;
+  paused?: boolean;
   totals: Nutrients;
   caffeine_mg: number;
   std_drinks: number;
@@ -47,7 +48,7 @@ function step(mode: Mode, anchor: string, n: number): string {
 
 function summarize(days: Day[]) {
   const t = today();
-  const past = days.filter((d) => d.day <= t);
+  const past = days.filter((d) => d.day <= t && !d.paused);
   const logged = past.filter((d) => d.logged);
   const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
   const close: Record<string, number | null> = {};
@@ -321,9 +322,9 @@ function Heatmap({ days, onPick }: { days: Day[]; onPick: (d: string) => void })
             key={d.day}
             disabled={future}
             onClick={() => onPick(d.day)}
-            aria-label={`${d.day}: ${c === null ? "not logged" : `${Math.round(c)}% in range`}`}
+            aria-label={`${d.day}: ${d.paused ? "not tracked" : c === null ? "not logged" : `${Math.round(c)}% in range`}`}
             className="aspect-square rounded-xl grid place-items-center text-xs font-semibold"
-            style={{
+            style={d.paused ? { background: "transparent", border: "1.5px dashed #C3C9D2", color: "rgba(17,17,17,0.45)" } : {
               background: c === null ? (future ? "rgba(228,230,234,0.5)" : "#E4E6EA") : `rgba(26,67,149,${0.18 + 0.82 * (c / 100)})`,
               color: c !== null && c > 45 ? "#FFFFFF" : "#111111",
             }}
@@ -332,7 +333,7 @@ function Heatmap({ days, onPick }: { days: Day[]; onPick: (d: string) => void })
           </button>
         );
       })}
-      <p className="col-span-7 text-[11px] text-ink/45 mt-1">darker = closer to your targets. gray = not logged. tap a day to open it.</p>
+      <p className="col-span-7 text-[11px] text-ink/45 mt-1">darker = closer to your targets. gray = not logged. dashed = not tracked. tap a day to open it.</p>
     </div>
   );
 }

@@ -190,3 +190,5 @@ insert into hobbies (name, color, slot) values
   ('Socializing', '#D94A33', 4),
   ('Body Work', '#1E7D46', 5),
   ('Cooking / Baking', '#F28A2E', 6);
+create table if not exists paused_days (day date primary key, created_at timestamptz not null default now());
+alter table paused_days enable row level security;
