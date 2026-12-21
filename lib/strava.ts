@@ -79,10 +79,14 @@ type StravaActivity = {
 
 // Pulls activities started in the last `days` days and mirrors them (adds, updates, and removes
 // ones deleted on Strava within that window). Manual retags are kept.
-export async function syncStrava(days: number) {
+// Full history starts here (first connect, or if there's never been a sync).
+export const HISTORY_START = "2026-01-01";
+
+// Pull every activity that started after `since` (normally the last sync).
+export async function syncStrava(since: Date) {
   const token = await accessToken();
   if (!token) return { synced: 0, connected: false };
-  const after = Math.floor(Date.now() / 1000) - days * 86400;
+  const after = Math.floor(since.getTime() / 1000);
   const all: StravaActivity[] = [];
   for (let page = 1; page <= 10; page++) {
     const res = await fetch(`${API}/athlete/activities?after=${after}&per_page=100&page=${page}`, {
