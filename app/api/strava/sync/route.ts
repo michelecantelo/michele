@@ -21,7 +21,7 @@ export const POST = safe(async function POST(request: Request) {
   const needsBackfill = !tok?.backfilled_since || tok.backfilled_since > BACKFILL_SINCE;
   const sinceLast = status.last_sync_at ? Math.ceil((Date.now() - new Date(status.last_sync_at).getTime()) / 86400_000) : 999;
   const full = Math.ceil((Date.now() - Date.parse(BACKFILL_SINCE)) / 86400_000) + 1;
-  const days = needsBackfill ? full : Math.min(full, Math.max(7, sinceLast + 4));
+  const days = needsBackfill ? full : Math.min(full, Math.max(14, sinceLast + 4));
   const result = await syncStrava(days);
   if (needsBackfill) await db().from("strava_tokens").update({ backfilled_since: BACKFILL_SINCE }).eq("id", 1);
   return Response.json({ ...(await stravaStatus()), synced: result.synced });
